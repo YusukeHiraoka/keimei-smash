@@ -2,9 +2,52 @@
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, minimum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0d1020">
 <title>啓明大乱闘</title>
-<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#141826;color:#fff;font-family:sans-serif;text-align:center}h1{font-size:1.8rem;margin:0 0 .5rem}p{opacity:.7}</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css?v=2">
 </head>
-<body><div><h1>啓明大乱闘</h1><p>準備中…（Claude Codeで制作中）</p></div></body>
+<body>
+<canvas id="view"></canvas>
+
+<!-- 試合中の表示 -->
+<div id="hud" class="hidden">
+  <div id="timer"></div>
+  <div id="cards"></div>
+  <div id="banner"></div>
+  <button id="pauseBtn" aria-label="ポーズ">II</button>
+</div>
+
+<!-- スマホ操作 -->
+<div id="touch" class="hidden">
+  <div class="stick"><div class="knob"></div></div>
+  <div class="btns">
+    <div class="tb" data-btn="shield" style="--x:0;--y:2">ガード</div>
+    <div class="tb big" data-btn="a" style="--x:1;--y:1">A</div>
+    <div class="tb" data-btn="b" style="--x:0;--y:0">B</div>
+    <div class="tb" data-btn="jump" style="--x:2;--y:0">ジャンプ</div>
+  </div>
+</div>
+
+<!-- メニュー -->
+<div id="screens"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
+<script src="js/config.js?v=2"></script>
+<script src="js/chars/_base.js?v=2"></script>
+<script src="js/stages.js?v=2"></script>
+<script src="js/fighter.js?v=2"></script>
+<script src="js/game.js?v=2"></script>
+<script src="js/input.js?v=2"></script>
+<script src="js/ai.js?v=2"></script>
+<script src="js/audio.js?v=2"></script>
+<script src="js/render.js?v=2"></script>
+<script src="js/model.js?v=2"></script>
+<script src="js/ui.js?v=2"></script>
+</body>
 </html>

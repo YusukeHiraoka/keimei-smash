@@ -1,0 +1,180 @@
+// 描画：Three.js でステージ・キャラ・エフェクトを出す。ゲームの中身（game.js）は読むだけ
+(function () {
+  var T = THREE;
+  var PCOLOR = KS.PCOLOR = ['#ff4757', '#3d8bff', '#ffc93c', '#3ddc84'];
+  var texCache = {};
+  KS.tex = function (url) {
+    if (!texCache[url]) { var t = new T.TextureLoader().load(url); t.encoding = T.sRGBEncoding; t.anisotropy = 4; texCache[url] = t; }
+    return texCache[url];
+  };
+  function mat(c, o) { return new T.MeshLambertMaterial(Object.assign({ color: c, flatShading: true }, o)); }
+  KS.mat = mat;
+
+  function Renderer(canvas) {
+    this.r = new T.WebGLRenderer({ canvas: canvas, antialias: true });
+    this.r.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+    this.r.outputEncoding = T.sRGBEncoding;
+    this.cam = new T.PerspectiveCamera(30, 1, 0.5, 400);
+    this.cam.position.set(0, 4, 40);
+    this.camT = { x: 0, y: 3, z: 40 };
+    this.shakeT = 0; this.flash = 0;
+    this.resize();
+    var self = this;
+    window.addEventListener('resize', function () { self.resize(); });
+  }
+  var R = Renderer.prototype;
+
+  R.resize = function () {
+    var w = window.innerWidth, h = window.innerHeight;
+    this.r.setSize(w, h, false); this.cam.aspect = w / h; this.cam.updateProjectionMatrix();
+  };
+
+  // 試合ごとにシーンを作り直す
+  R.setup = function (game) {
+    this.game = game;
+    var sc = this.scene = new T.Scene();
+    var sd = game.stage.def;
+    sc.background = skyTexture(sd.sky || [0x223, 0x556]);
+    sc.fog = new T.Fog(sd.fog || sd.sky[1], 40, 140);
+    sc.add(new T.HemisphereLight(0xffffff, 0x445566, 0.75));
+    var sun = new T.DirectionalLight(0xffffff, 0.7); sun.position.set(6, 14, 10); sc.add(sun);
+    this.stageGroup = new T.Group(); sc.add(this.stageGroup);
+    buildStage(this.stageGroup, game.stage);
+    this.views = game.fighters.map(function (f) { var v = KS.buildFighterView(f); sc.add(v.root); return v; });
+    this.fx = []; this.projViews = new Map();
+    var b = game.stage.cam; this.camT = { x: 0, y: 3, z: 40 };
+    this.cam.position.set(0, 3, 40);
+  };
+
+  R.draw = function (dt) {
+    var g = this.game; if (!g) return;
+    var evs = g.events.splice(0);
+    for (var i = 0; i < evs.length; i++) this.onEvent(evs[i]);
+    if (KS.audio) for (i = 0; i < evs.length; i++) KS.audio.onEvent(evs[i], g);
+    if (KS.ui) for (i = 0; i < evs.length; i++) KS.ui.onEvent(evs[i], g);
+    for (i = 0; i < this.views.length; i++) KS.updateFighterView(this.views[i], g.fighters[i], g, this);
+    if (this.syncWorld) this.syncWorld(g);
+    if (g.stage.def.animate) g.stage.def.animate(this.stageGroup, g, this);
+    this.updateFx();
+    this.updateCamera();
+    this.r.render(this.scene, this.cam);
+  };
+
+  // 全員が入るようにカメラを動かす
+  R.updateCamera = function () {
+    var g = this.game, b = g.stage.cam, minx = 1e9, maxx = -1e9, miny = 1e9, maxy = -1e9, n = 0;
+    g.fighters.forEach(function (f) {
+      if (f.dead && f.stocks <= 0) return;
+      var x = f.dead ? 0 : f.x, y = f.dead ? 2 : f.y;
+      x = Math.max(b.l, Math.min(b.r, x)); y = Math.max(b.b, Math.min(b.t, y));
+      minx = Math.min(minx, x); maxx = Math.max(maxx, x); miny = Math.min(miny, y); maxy = Math.max(maxy, y + 2); n++;
+    });
+    if (!n) { minx = -6; maxx = 6; miny = 0; maxy = 4; }
+    var cx = (minx + maxx) / 2, cy = (miny + maxy) / 2;
+    var w = Math.max(15, maxx - minx + 8), h = Math.max(8, maxy - miny + 5);
+    var vf = Math.tan(this.cam.fov * Math.PI / 360);
+    var z = Math.max(h / 2 / vf, w / 2 / vf / this.cam.aspect);
+    z = Math.min(Math.max(z, 22), 75);
+    var t = this.camT; t.x += (cx - t.x) * 0.08; t.y += (cy + 0.6 - t.y) * 0.08; t.z += (z - t.z) * 0.06;
+    var sx = 0, sy = 0;
+    if (this.shakeT > 0) { this.shakeT--; sx = (Math.random() - 0.5) * this.shakeA; sy = (Math.random() - 0.5) * this.shakeA; this.shakeA *= 0.9; }
+    this.cam.position.set(t.x + sx, t.y + 2.5 + sy, t.z);
+    this.cam.lookAt(t.x + sx, t.y + sy, 0);
+  };
+  R.shake = function (a, n) { this.shakeA = Math.max(this.shakeA || 0, a); this.shakeT = Math.max(this.shakeT, n); };
+
+  // ---- 出来事ごとの演出 ----
+  R.onEvent = function (e) {
+    var g = this.game;
+    if (e.type === 'hit') {
+      var p = e.b, big = p.kb > 18;
+      this.spark(p.x, p.y, 0.5 + p.d * 0.06, big ? 0xffe14d : 0xffffff, p.fx);
+      if (big) this.shake(Math.min(0.8, p.kb * 0.02), 12);
+      if (p.kb > 30) this.ring(p.x, p.y, 0xffffff);
+    } else if (e.type === 'shield') { this.spark(e.a.x, e.a.y + 0.9, 0.5, 0x88ccff); }
+    else if (e.type === 'break') { this.ring(e.a.x, e.a.y + 0.9, 0x88ccff); this.shake(0.4, 15); }
+    else if (e.type === 'ko') { this.koBlast(e.a); }
+    else if (e.type === 'jump' || e.type === 'land') { this.puff(e.a.x, e.a.y, 0.3); }
+    else if (e.type === 'djump') { this.ring(e.a.x, e.a.y, 0xffffff, 0.6); }
+    else if (e.type === 'heal') { this.spark(e.a.x, e.a.y + 1.4, 0.7, 0x7dff9a); }
+  };
+
+  var sparkTex;
+  function getSparkTex() {
+    if (sparkTex) return sparkTex;
+    var c = document.createElement('canvas'); c.width = c.height = 128; var x = c.getContext('2d');
+    x.translate(64, 64); x.fillStyle = '#fff';
+    x.beginPath();
+    for (var i = 0; i < 16; i++) { var a = i / 16 * Math.PI * 2, r = i % 2 ? 22 : 62; x.lineTo(Math.cos(a) * r, Math.sin(a) * r); }
+    x.fill();
+    sparkTex = new T.CanvasTexture(c); return sparkTex;
+  }
+  R.spark = function (x, y, s, color, kind) {
+    var m = new T.Sprite(new T.SpriteMaterial({ map: getSparkTex(), color: color, transparent: true, depthTest: false }));
+    m.position.set(x, y, 1); m.scale.set(s, s, 1); m.material.rotation = Math.random() * 3;
+    this.scene.add(m); this.fx.push({ o: m, t: 0, life: 12, grow: 1.12 });
+  };
+  R.ring = function (x, y, color, s) {
+    var m = new T.Mesh(new T.RingGeometry(0.8, 1, 24), new T.MeshBasicMaterial({ color: color, transparent: true, side: T.DoubleSide, depthTest: false }));
+    m.position.set(x, y, 1); m.scale.setScalar(s || 1); this.scene.add(m); this.fx.push({ o: m, t: 0, life: 16, grow: 1.15 });
+  };
+  R.puff = function (x, y, s) {
+    for (var i = -1; i <= 1; i += 2) {
+      var m = new T.Mesh(new T.SphereGeometry(s, 6, 4), new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.6 }));
+      m.position.set(x + i * 0.3, y + 0.1, 0.4); this.scene.add(m); this.fx.push({ o: m, t: 0, life: 14, grow: 1.05, vx: i * 0.03 });
+    }
+  };
+  R.trail = function (x, y, color) {
+    var m = new T.Mesh(new T.SphereGeometry(0.22, 6, 4), new T.MeshBasicMaterial({ color: color || 0xdddddd, transparent: true, opacity: 0.7 }));
+    m.position.set(x, y, 0); this.scene.add(m); this.fx.push({ o: m, t: 0, life: 24, grow: 1.03 });
+  };
+  R.koBlast = function (f) {
+    var b = this.game.stage.blast;
+    var x = Math.max(b.l + 1, Math.min(b.r - 1, f.x)), y = Math.max(b.b + 1, Math.min(b.t - 1, f.y));
+    var ang = Math.atan2(-y + 3, -x);
+    var col = new T.Color(PCOLOR[f.slot]);
+    var geo = new T.ConeGeometry(2.4, 26, 12, 1, true);
+    var m = new T.Mesh(geo, new T.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.9, side: T.DoubleSide, depthTest: false }));
+    m.position.set(x + Math.cos(ang) * 12, y + Math.sin(ang) * 12, 0);
+    m.rotation.z = ang - Math.PI / 2 + Math.PI;
+    this.scene.add(m); this.fx.push({ o: m, t: 0, life: 40, grow: 1.0, fade: true });
+    this.ring(x, y, 0xffffff, 3);
+    this.shake(1.2, 25); this.flash = 1;
+  };
+  R.updateFx = function () {
+    for (var i = this.fx.length - 1; i >= 0; i--) {
+      var e = this.fx[i]; e.t++;
+      e.o.scale.multiplyScalar(e.grow);
+      if (e.vx) e.o.position.x += e.vx;
+      var k = 1 - e.t / e.life;
+      e.o.material.opacity = Math.max(0, k) * (e.fade ? 0.9 : 1);
+      if (e.t >= e.life) { this.scene.remove(e.o); e.o.geometry && e.o.geometry.dispose(); e.o.material.dispose(); this.fx.splice(i, 1); }
+    }
+  };
+
+  function skyTexture(cols) {
+    var c = document.createElement('canvas'); c.width = 2; c.height = 256; var x = c.getContext('2d');
+    var g = x.createLinearGradient(0, 0, 0, 256);
+    g.addColorStop(0, '#' + new T.Color(cols[0]).getHexString()); g.addColorStop(1, '#' + new T.Color(cols[1]).getHexString());
+    x.fillStyle = g; x.fillRect(0, 0, 2, 256);
+    var t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; return t;
+  }
+
+  // ステージの見た目（stage.def.view があればそれを使う）
+  function buildStage(grp, stage) {
+    var d = stage.def;
+    stage.solids.forEach(function (s) {
+      var m = new T.Mesh(new T.BoxGeometry(s.x2 - s.x1, s.y - s.bottom, 6), mat(d.ground || 0x8a8f99));
+      m.position.set((s.x1 + s.x2) / 2, (s.y + s.bottom) / 2, 0); grp.add(m);
+      var top = new T.Mesh(new T.BoxGeometry(s.x2 - s.x1 + 0.1, 0.12, 6.1), mat(d.groundTop || 0xb9bec6));
+      top.position.set((s.x1 + s.x2) / 2, s.y - 0.06, 0); grp.add(top);
+    });
+    stage.plats.forEach(function (p) {
+      var m = new T.Mesh(new T.BoxGeometry(p.x2 - p.x1, 0.18, 2.4), mat(d.plat || 0xd8dde4));
+      m.position.set((p.x1 + p.x2) / 2, p.y - 0.09, 0); grp.add(m); p.mesh = m;
+    });
+    if (d.view) d.view(grp, stage);
+  }
+
+  KS.Renderer = Renderer;
+})();
