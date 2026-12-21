@@ -152,6 +152,28 @@
     }
   };
 
+  // 飛び道具・アイテム・設置物を描く（種類ごとの形は js/props.js の PROJ_BUILD）
+  R.syncWorld = function (g) {
+    var seen = new Set(), self = this;
+    function sync(list, keyPre) {
+      list.forEach(function (p) {
+        var key = keyPre + p.id; seen.add(key);
+        var v = self.projViews.get(key);
+        if (!v) {
+          var fn = KS.PROJ_BUILD[p.kind] || KS.PROJ_BUILD.ball;
+          v = fn(p); self.scene.add(v); self.projViews.set(key, v);
+        }
+        v.position.set(p.x, p.y, 0.2);
+        var s = p.scale || 1; v.scale.setScalar(s);
+        if (v.userData.spin) v.rotation.z += v.userData.spin;
+        else if (v.userData.face) v.rotation.y = (p.facing || 1) > 0 ? 0 : Math.PI;
+        if (v.userData.tick) v.userData.tick(v, p, g);
+      });
+    }
+    sync(g.projs, 'p'); sync(g.items, 'i');
+    this.projViews.forEach(function (v, k) { if (!seen.has(k)) { self.scene.remove(v); self.projViews.delete(k); } });
+  };
+
   function skyTexture(cols) {
     var c = document.createElement('canvas'); c.width = 2; c.height = 256; var x = c.getContext('2d');
     var g = x.createLinearGradient(0, 0, 0, 256);

@@ -1,10 +1,10 @@
 // CPU：レベル1〜9。反応の速さ・ガード・ワザ選びがレベルで変わる
 (function () {
-  function AI(level) { this.lv = level || 3; this.ctrl = new KS.Input.Controller([]); this.wait = 0; this.hold = {}; this.plan = null; this.planT = 0; }
+  function AI(level) { this.lv = level < 0 ? 0 : level || 3; this.ctrl = new KS.Input.Controller([]); this.wait = 0; this.hold = {}; this.plan = null; this.planT = 0; }
 
   AI.prototype.poll = function (f, g) {
     var r = { x: 0, y: 0, a: 0, b: 0, jump: 0, shield: 0, grab: 0, smash: 0, taunt: 0, cx: 0, cy: 0, digital: false };
-    if (f.dead) return this.ctrl.frame(r);
+    if (f.dead || this.lv === 0) return this.ctrl.frame(r); // レベル0＝動かない練習相手
     var lv = this.lv, st = g.stage, edgeL = st.solids[0].x1, edgeR = st.solids[0].x2;
     st.solids.forEach(function (s) { edgeL = Math.min(edgeL, s.x1); edgeR = Math.max(edgeR, s.x2); });
     var t = this.target(f, g);
@@ -93,7 +93,9 @@
   };
 
   AI.prototype.out = function (r, keep) {
-    // 押しっぱなしのボタンは押した瞬間を出さないように前の値を引き継ぐ
+    // ため以外は押しっぱなしにしない（毎回「押した瞬間」になるように、前のフレームで押していたら一度離す）
+    var p = this.ctrl.prev;
+    if (!keep) ['a', 'b', 'jump', 'grab', 'smash'].forEach(function (k) { if (p[k]) r[k] = 0; });
     return this.ctrl.frame(r);
   };
 

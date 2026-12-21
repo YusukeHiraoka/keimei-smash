@@ -114,6 +114,100 @@
     this.emit('end', this.winner);
   };
 
+  // ---- 飛び道具・設置物 ----
+  // p: { kind:見た目, spd, ang(度), x, y, grav, life, r, d, a, b, g, bounce:はね返る回数, ret:戻り始めるフレーム,
+  //      pierce:貫通, block:相手の弾を消す, walker:地面を歩く, trap:踏むと発動, from:'sky'(上から降る), rh:連続ヒット間隔 }
+  G.spawnProj = function (owner, p, e) {
+    var mul = owner.move && owner.move.charge ? owner.chargeMul() : 1, sc = p.scaleCharge ? Math.pow(mul, 2.2) : 1;
+    var ang = (p.ang || 0) * Math.PI / 180, spd = p.spd || 0;
+    if (p.spread) ang += (e.i || 0) * p.spread * Math.PI / 180;
+    var o = {
+      owner: owner, def: p, kind: p.kind, t: 0, life: p.life || 90, rec: [], hits: 0,
+      x: owner.x + (p.x || 0.6) * owner.facing, y: owner.y + (p.y == null ? 1 : p.y),
+      vx: Math.cos(ang) * spd * owner.facing, vy: Math.sin(ang) * spd, r: (p.r || 0.3) * sc, mul: mul * (p.scaleCharge ? 1 + (sc - 1) * 0.4 : 1), scale: sc,
+      facing: owner.facing, id: ++this.projId,
+    };
+    if (p.from === 'sky') { o.x = owner.x + (p.x || 0) * owner.facing; o.y = owner.y + 10; o.vx = (p.svx || 0) * owner.facing; o.vy = -spd; }
+    if (p.random) o.big = this.rng() < p.random;
+    if (o.big) { o.r *= 1.8; o.mul *= 1.6; o.scale *= 1.8; }
+    this.projs.push(o);
+    this.emit('proj', o);
+    return o;
+  };
+  G.projId = 0;
+
+  G.stepExtras = function () {
+    var ps = this.projs, fs = this.fighters, st = this.stage;
+    for (var i = ps.length - 1; i >= 0; i--) {
+      var p = ps[i], d = p.def;
+      p.t++;
+      if (d.walker && p.ground) {
+        var tg = nearestFoe(p, fs); if (tg) { var dir = Math.sign(tg.x - p.x); p.vx = dir * (d.walkSpd || 0.06); p.facing = dir || p.facing; }
+      }
+      if (d.ret && p.t > d.ret && !p.owner.dead) {
+        var ox = p.owner.x - p.x, oy = p.owner.y + 1 - p.y, dd = Math.hypot(ox, oy) || 1;
+        p.vx += ox / dd * 0.035; p.vy += oy / dd * 0.035;
+        var sp = Math.hypot(p.vx, p.vy), mx = (d.spd || 0.3) * 1.2; if (sp > mx) { p.vx *= mx / sp; p.vy *= mx / sp; }
+        if (dd < 0.8) { this.kill(i); continue; }
+      }
+      if (!p.ground) p.vy -= d.grav || 0;
+      if (d.fric) { p.vx *= d.fric; p.vy *= d.fric; }
+      p.x += p.vx; p.y += p.vy;
+      if (p.ground && p.groundPlat) { if (p.x < p.groundPlat.x1 || p.x > p.groundPlat.x2) { p.ground = false; } else p.y = p.groundPlat.y + p.r; }
+      // 地形
+      var hitSolid = false, all = st.solids.concat(d.grav || d.walker ? st.plats : []);
+      for (var k = 0; k < all.length; k++) {
+        var s = all[k];
+        if (p.x + p.r < s.x1 || p.x - p.r > s.x2) continue;
+        var bottom = s.thin ? s.y - 0.3 : s.bottom;
+        if (p.y - p.r > s.y || p.y + p.r < bottom) continue;
+        if (s.thin && p.vy > 0) continue;
+        if (p.vy <= 0 && p.y - p.vy - p.r >= s.y - 0.05) { // 上から当たった
+          if (d.walker || d.trap || d.rest) { p.y = s.y + p.r; p.vy = 0; p.ground = true; p.groundPlat = s; if (d.rest) p.vx *= 0.8; continue; }
+          if (p.bounce == null) p.bounce = d.bounce || 0;
+          if (p.bounce > 0) { p.bounce--; p.y = s.y + p.r; p.vy = Math.abs(p.vy) * 0.75; continue; }
+        } else if (p.bounce == null ? d.bounce : p.bounce > 0) {
+          if (p.bounce == null) p.bounce = d.bounce; p.bounce--; p.vx = -p.vx; p.x += p.vx * 2; continue;
+        }
+        if (!d.thru) hitSolid = true;
+      }
+      if (hitSolid || p.t > p.life || p.y < st.blast.b || Math.abs(p.x) > st.blast.r + 5) { this.kill(i, hitSolid); continue; }
+      // 相手の弾を消す
+      if (d.block) for (var q = ps.length - 1; q >= 0; q--) {
+        var o = ps[q]; if (o === p || o.owner.team === p.owner.team || o.def.block) continue;
+        if (Math.abs(o.x - p.x) < p.r + o.r && Math.abs(o.y - p.y) < (d.h || 1) + o.r) { this.kill(q); if (q < i) i--; }
+      }
+      if (!ps[i] || ps[i] !== p) continue;
+      // ファイターに当たる
+      for (var j = 0; j < fs.length; j++) {
+        var f = fs[j]; if (f.dead) continue;
+        var near = KS.hurtTouch(f, p.x, p.y, p.r);
+        if (!near) continue;
+        if (f === p.owner || f.team === p.owner.team) { if (d.ownerTouch && p.t > 20) { d.ownerTouch(f, p, this); this.kill(i); break; } continue; }
+        var r = p.rec.find(function (x) { return x.f === f; });
+        if (r && (!d.rh || this.frame - r.fr < d.rh)) continue;
+        // はね返し
+        if (f.state === 'attack' && f.move.reflect && f.mf >= f.move.reflect[0] && f.mf <= f.move.reflect[1]) {
+          p.owner = f; p.vx = -p.vx * 1.25 || f.facing * 0.3; p.vy = Math.abs(p.vy) * 0.3; p.rec = []; p.t = Math.min(p.t, 10); p.facing = -p.facing; p.mul *= 1.25;
+          this.emit('sfx', f, 'ding'); break;
+        }
+        if (d.onTouch) { d.onTouch(f, p, this); if (!d.pierce) { this.kill(i); break; } continue; }
+        if (r) r.fr = this.frame; else p.rec.push({ f: f, fr: this.frame });
+        var before = f.pct, dirX = p.vx ? Math.sign(p.vx) : (f.x > p.x ? 1 : -1);
+        var res = f.takeHit(p.hb || (p.hb = Object.assign({ rev: true }, d)), null, p.mul, f.x - dirX);
+        if (!res) continue;
+        if (res === 'hit') { f.lastHitBy = p.owner; p.owner.dealt += f.pct - before; if (p.owner.onDealHit) p.owner.onDealHit(f, d, res); }
+        f.hitlag = Math.max(f.hitlag, 4);
+        if (res !== 'counter') this.emit(res === 'hit' ? 'hit' : res, f, { x: p.x, y: p.y, d: d.d * p.mul, kb: f.kbv || 0, fx: d.fx, by: p.owner });
+        p.hits++;
+        if (!d.pierce || (d.maxHits && p.hits >= d.maxHits)) { this.kill(i); break; }
+      }
+    }
+    if (this.stepItems) this.stepItems();
+  };
+  G.kill = function (i, solid) { var p = this.projs[i]; this.projs.splice(i, 1); if (p.def.onDie) p.def.onDie(p, this, solid); this.emit('projdie', p); };
+  function nearestFoe(p, fs) { var b = null, bd = 1e9; fs.forEach(function (f) { if (f.dead || f.team === p.owner.team) return; var d = Math.abs(f.x - p.x); if (d < bd) { bd = d; b = f; } }); return b; }
+
   function mulberry(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; var t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 
   KS.emptyInput = function () { return { x: 0, y: 0, a: 0, b: 0, jump: 0, shield: 0, grab: 0, smash: 0, taunt: 0, aP: 0, bP: 0, jumpP: 0, shieldP: 0, grabP: 0, smashP: 0, tauntP: 0, flickX: 0, flickY: 0, flickRecent: null }; };

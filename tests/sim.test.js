@@ -44,7 +44,7 @@ function killPct(charId, moveName, charge) {
     var h = A.def.moves[moveName].hb[0];
     B.takeHit(h, A, charge ? KS.CONFIG.kb.smashChargeMult : 1, A.x);
     var none = KS.emptyInput();
-    for (var i = 0; i < 300 && !B.dead; i++) { B.update(none); g.blast(); }
+    for (var i = 0; i < 300 && !B.dead && (i < 2 || B.state === 'hitstun'); i++) { B.update(none); g.blast(); }
     if (B.dead) return p;
   }
   return 999;

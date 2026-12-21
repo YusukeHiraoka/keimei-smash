@@ -2,7 +2,7 @@
 (function () {
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var Q = new URLSearchParams(location.search);
-  var rend = new KS.Renderer($('#view'));
+  var rend = KS.rend = new KS.Renderer($('#view'));
   var screens = $('#screens'), hud = $('#hud'), touchEl = $('#touch');
   var isTouch = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
   KS.setupTouch(touchEl);
@@ -53,7 +53,7 @@
       if (humans >= 2) return KS.Input.controller(i === 0 ? ['kb:left', 'pad:0', 'touch:'] : ['kb:right', 'pad:1']);
       return KS.Input.controller(['kb:solo', 'pad:0', 'pad:1', 'touch:']);
     });
-    rend.setup(game);
+    rend.setup(game); KS.game = game;
     buildHud();
     hud.classList.remove('hidden');
     touchEl.classList.toggle('hidden', !isTouch || humans === 0);
@@ -72,7 +72,7 @@
     game.fighters.forEach(function (f, i) {
       html += '<div class="card" id="card' + i + '" style="--pc:' + KS.PCOLOR[i] + '"><div class="plate"></div>' +
         '<img class="face" src="' + f.def.face + '"><div class="stocks"></div><div class="pct">0<small>%</small></div>' +
-        '<div class="name">' + f.def.name + (f.cpu ? ' CPU' + f.cpu : '') + '</div></div>';
+        '<div class="name">' + f.def.name + (f.cpu ? ' CPU' + (f.cpu > 0 ? f.cpu : '') : '') + '</div></div>';
     });
     $('#cards').innerHTML = html;
     $('#timer').textContent = '';
@@ -138,9 +138,10 @@
   var padStart = false;
 
   // ---- ループ（固定60fps で進めて、毎フレーム描く） ----
-  function loop(now) {
+  function loop() {
     requestAnimationFrame(loop);
-    var dt = Math.min(100, now - last); last = now;
+    // rAF の時刻は古いことがあるので performance.now を使う（マイナスにしない）
+    var now = performance.now(), dt = Math.max(0, Math.min(100, now - last)); last = now;
     if (game) {
       var pads = navigator.getGamepads ? navigator.getGamepads() : [];
       var st = pads && pads[0] && pads[0].buttons[9] && pads[0].buttons[9].pressed;
@@ -166,8 +167,8 @@
 
   // ---- URLで直接はじめる（確認・スクショ用）：?chars=a,b&cpu=1,1&lv=5&stage=rooftop&ff=フレーム数 ----
   if (Q.get('chars')) {
-    var cs = Q.get('chars').split(','), lv = +(Q.get('lv') || 5), allCpu = Q.get('cpu') === 'all';
-    ui.startMatch({ players: cs.map(function (c, i) { return { char: c, cpu: allCpu || i > 0 ? lv : 0 }; }), stage: Q.get('stage') || 'rooftop',
+    var cs = Q.get('chars').split(','), lv = Q.get('lv') != null ? +Q.get('lv') : 5, allCpu = Q.get('cpu') === 'all';
+    ui.startMatch({ players: cs.map(function (c, i) { return { char: c, cpu: allCpu || i > 0 ? (lv || -1) : 0 }; }), stage: Q.get('stage') || 'rooftop',
       rules: { mode: Q.get('mode') || 'stock', stocks: +(Q.get('stocks') || 3), items: Q.get('items') !== '0' }, seed: +(Q.get('seed') || 0) || undefined });
   } else ui.title();
 })();
