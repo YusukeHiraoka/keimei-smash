@@ -134,9 +134,9 @@
 
   KS.updateFighterView = function (v, f, g, rend) {
     if (!v.shadowAdded) { rend.scene.add(v.shadow); v.shadowAdded = true; }
-    v.root.visible = !f.dead;
-    v.shadow.visible = !f.dead;
-    if (f.dead) return;
+    v.root.visible = !f.dead && (!rend.winFocus || rend.winFocus === f);
+    v.shadow.visible = v.root.visible;
+    if (!v.root.visible) { v.tag.visible = false; return; }
     var sz = f.size;
     v.root.scale.setScalar(sz);
     var sx = f.shake ? (Math.random() - 0.5) * 0.12 : 0;
@@ -196,7 +196,7 @@
     for (var q in v.props) if (v.props[q]) v.props[q].visible = !!want[q];
     // ×マークなど頭の上
     v.tag.position.set(0, v.headBase + v.hs * 0.75 + 0.2, 0.2);
-    v.tag.visible = !f.buffs.invis || !f.cpu;
+    v.tag.visible = (!f.buffs.invis || !f.cpu) && !f.winPose;
     if (f.mark !== v.lastMark) v.lastMark = f.mark;
     // ×マーク・予告線・彗星の光
     if (f.buffs.mark && !v.markSp) { v.markSp = KS.PROJ_BUILD.label('×', '#ff2020', 0.9, 0.45); v.markSp.position.set(0.55, v.headBase + 0.3, 0.6); v.root.add(v.markSp); }
@@ -224,6 +224,7 @@
   }
 
   function poseFor(f, g) {
+    if (f.winPose) { var k = Math.sin(g.frame * 0.15); return { aF: 3.0, aB: 1.5 + k * 1.2, lF: 0.3 * k, lB: -0.3 * k, y: Math.abs(k) * 0.3, lean: -0.15 }; }
     if (f.state === 'attack' && f.move) {
       var mv = f.move, P = POSES[mv.pose] || POSES.punch;
       var first = 1e9, last = 0;

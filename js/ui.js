@@ -20,14 +20,115 @@
   function hideScreens() { screens.innerHTML = ''; }
   ui.show = show;
 
+  // ---- 保存（ルール・勝利数・解放） ----
+  var save = KS.save = Object.assign({ rules: Object.assign({}, KS.CONFIG.rules), cpuWins: 0, miyataWins: 0, last: null }, JSON.parse(localStorage.getItem('keimei-smash') || '{}'));
+  function store() { try { localStorage.setItem('keimei-smash', JSON.stringify(save)); } catch (e) {} }
+  function unlocked(id) {
+    var U = KS.CONFIG.unlock;
+    if (id === 'miyata') return save.cpuWins >= U.miyata;
+    if (id === 'mukai') return save.miyataWins >= U.mukai;
+    return true;
+  }
+  KS.unlocked = unlocked;
+
   // ---- タイトル ----
   ui.title = function () {
     game = null; hud.classList.add('hidden'); touchEl.classList.add('hidden');
     var s = show('<div class="title">啓明大乱闘</div><div class="subtitle">KEIMEI DAIRANTO</div>' +
-      '<div class="menu"><button class="btn" data-go="cpu">ひとりで（CPUと対戦）</button>' +
-      '<button class="btn blue" data-go="help">操作方法</button></div>');
-    s.querySelector('[data-go=cpu]').onclick = function () { ui.startMatch({ players: [{ char: '_base' }, { char: '_base', cpu: 3 }], stage: 'rooftop' }); };
+      '<div class="menu"><button class="btn" data-go="1">ひとりで（CPUと対戦）</button>' +
+      '<button class="btn blue" data-go="2">ふたりで（1台で対戦）</button>' +
+      '<button class="btn gray" data-go="rules">ルール</button>' +
+      '<button class="btn gray" data-go="help">操作方法</button></div>' +
+      '<div class="subtitle" style="margin-top:20px;letter-spacing:.05em">CPU戦の勝利数 ' + save.cpuWins + '</div>');
+    s.querySelector('[data-go="1"]').onclick = function () { KS.audio.sfx('decide'); ui.select(1); };
+    s.querySelector('[data-go="2"]').onclick = function () { KS.audio.sfx('decide'); ui.select(2); };
+    s.querySelector('[data-go=rules]').onclick = function () { ui.rules(ui.title); };
     s.querySelector('[data-go=help]').onclick = ui.help;
+  };
+
+  // ---- ルール ----
+  ui.rules = function (back) {
+    var r = save.rules;
+    function row(label, html) { return '<div class="rrow"><span>' + label + '</span><div>' + html + '</div></div>'; }
+    function chips(key, vals, labels) { return vals.map(function (v, i) { return '<button class="chip' + (r[key] === v ? ' on' : '') + '" data-k="' + key + '" data-v="' + v + '">' + (labels ? labels[i] : v) + '</button>'; }).join(''); }
+    var s = show('<h2>ルール</h2><div class="rules">' +
+      row('ルール', chips('mode', ['stock', 'time'], ['ストック', 'タイム'])) +
+      row('ストック', chips('stocks', [1, 2, 3, 4, 5])) +
+      row('時間（分）', chips('time', [60, 120, 180, 300], ['1', '2', '3', '5'])) +
+      row('アイテム', chips('items', [true, false], ['あり', 'なし'])) +
+      '</div><div class="menu"><button class="btn gray">もどる</button></div>');
+    s.querySelectorAll('.chip').forEach(function (b) {
+      b.onclick = function () { var v = b.dataset.v; r[b.dataset.k] = v === 'true' ? true : v === 'false' ? false : isNaN(+v) ? v : +v; store(); KS.audio.sfx('select'); ui.rules(back); };
+    });
+    s.querySelector('.btn').onclick = back;
+  };
+
+  // ---- キャラ選択 ----
+  // slots: [{ char, cpu(0=人), lv }]
+  ui.select = function (humans) {
+    var slots = humans === 2 ? [{ char: null, cpu: 0 }, { char: null, cpu: 0 }] : [{ char: null, cpu: 0 }, { char: null, cpu: 1, lv: 3 }];
+    if (save.last && save.last.humans === humans) slots = save.last.slots.map(function (x) { return Object.assign({}, x); });
+    var active = 0;
+    function render() {
+      var grid = KS.charOrder.map(function (id) {
+        var d = KS.chars[id], ok = unlocked(id);
+        return '<button class="face' + (ok ? '' : ' locked') + '" data-id="' + id + '">' + (ok ? '<img src="' + d.face + '"><span>' + d.name + '</span>' : '<b>？</b><span>' + d.unlock + '</span>') + '</button>';
+      }).join('') + '<button class="face" data-id="random"><b>?</b><span>おまかせ</span></button>';
+      var sl = slots.map(function (x, i) {
+        var d = x.char && KS.chars[x.char];
+        return '<div class="slot' + (i === active ? ' on' : '') + '" data-i="' + i + '" style="--pc:' + KS.PCOLOR[i] + '">' +
+          '<div class="who">' + (x.cpu ? 'CPU' : (i + 1) + 'P') + '</div>' +
+          (d ? '<img src="' + d.face + '"><div class="nm">' + d.name + '</div><div class="ttl">' + (d.title || '') + '</div>' : '<div class="nm empty">えらんでね</div>') +
+          (x.say ? '<div class="say">' + x.say + '</div>' : '') +
+          (x.cpu ? '<div class="lv"><button data-lv="-1">−</button>Lv ' + x.lv + '<button data-lv="1">＋</button></div>' : '') +
+          (x.cpu && slots.length > 2 ? '<button class="rm" data-rm="' + i + '">×</button>' : '') + '</div>';
+      }).join('') + (slots.length < 4 ? '<button class="slot add">＋CPU</button>' : '');
+      var ready = slots.every(function (x) { return x.char; });
+      var s = show('<div class="selhead"><button class="btn gray small" data-a="back">もどる</button><h2>キャラクターをえらぶ</h2><button class="btn gray small" data-a="rules">ルール</button></div>' +
+        '<div class="grid">' + grid + '</div><div class="slots">' + sl + '</div>' +
+        '<div class="menu" style="margin-top:12px"><button class="btn' + (ready ? '' : ' gray') + '" data-a="go">' + (ready ? 'ステージをえらぶ ▶' : 'キャラをえらんでね') + '</button></div>');
+      s.querySelectorAll('.face').forEach(function (b) {
+        b.onclick = function () {
+          var id = b.dataset.id;
+          if (id !== 'random' && !unlocked(id)) { KS.audio.sfx('select'); return; }
+          if (id === 'random') { var pool = KS.charOrder.filter(unlocked); id = pool[(Math.random() * pool.length) | 0]; }
+          var x = slots[active]; x.char = id; x.say = KS.chars[id].lines.select;
+          if (KS.chars[id].voiceSelect) KS.audio.voice(KS.chars[id].voiceSelect); else KS.audio.sfx('decide');
+          var next = slots.findIndex(function (y) { return !y.char; }); if (next >= 0) active = next;
+          render();
+        };
+      });
+      s.querySelectorAll('.slot[data-i]').forEach(function (el) { el.onclick = function (e) { if (e.target.closest('button')) return; active = +el.dataset.i; render(); }; });
+      s.querySelectorAll('[data-lv]').forEach(function (b) { b.onclick = function () { var x = slots[+b.closest('.slot').dataset.i]; x.lv = Math.max(1, Math.min(9, x.lv + +b.dataset.lv)); render(); }; });
+      s.querySelectorAll('[data-rm]').forEach(function (b) { b.onclick = function () { slots.splice(+b.dataset.rm, 1); active = Math.min(active, slots.length - 1); render(); }; });
+      var add = s.querySelector('.add'); if (add) add.onclick = function () { slots.push({ char: null, cpu: 1, lv: 3 }); active = slots.length - 1; render(); };
+      s.querySelector('[data-a=back]').onclick = ui.title;
+      s.querySelector('[data-a=rules]').onclick = function () { ui.rules(render); };
+      s.querySelector('[data-a=go]').onclick = function () {
+        if (!ready) return;
+        slots.forEach(function (x) { delete x.say; });
+        save.last = { humans: humans, slots: slots }; store();
+        KS.audio.sfx('decide'); ui.stageSelect(slots, humans);
+      };
+    }
+    render();
+  };
+
+  // ---- ステージ選択 ----
+  ui.stageSelect = function (slots, humans) {
+    var html = KS.stageOrder.map(function (id) {
+      var d = KS.stages[id], c0 = '#' + ('00000' + d.sky[0].toString(16)).slice(-6), c1 = '#' + ('00000' + d.sky[1].toString(16)).slice(-6);
+      return '<button class="stagecard" data-id="' + id + '" style="background:linear-gradient(' + c0 + ',' + c1 + ')"><b>' + d.name + '</b><span>' + d.sub + '</span></button>';
+    }).join('') + '<button class="stagecard" data-id="random" style="background:linear-gradient(#444,#111)"><b>おまかせ</b><span>ランダムに選ぶ</span></button>';
+    var s = show('<div class="selhead"><button class="btn gray small" data-a="back">もどる</button><h2>ステージをえらぶ</h2><span></span></div><div class="stages">' + html + '</div>');
+    s.querySelector('[data-a=back]').onclick = function () { ui.select(humans); };
+    s.querySelectorAll('.stagecard').forEach(function (b) {
+      b.onclick = function () {
+        var id = b.dataset.id; if (id === 'random') id = KS.stageOrder[(Math.random() * KS.stageOrder.length) | 0];
+        KS.audio.sfx('decide');
+        ui.startMatch({ players: slots.map(function (x) { return { char: x.char, cpu: x.cpu ? x.lv : 0 }; }), stage: id, rules: save.rules, humans: humans });
+      };
+    });
   };
 
   ui.help = function () {
@@ -48,12 +149,13 @@
     hideScreens();
     game = new KS.Game(opts);
     var humans = opts.players.filter(function (p) { return !p.cpu; }).length;
+    var hi = 0;
     ctrls = opts.players.map(function (p, i) {
       if (p.cpu) return new KS.AI(p.cpu);
-      if (humans >= 2) return KS.Input.controller(i === 0 ? ['kb:left', 'pad:0', 'touch:'] : ['kb:right', 'pad:1']);
+      if (humans >= 2) return KS.Input.controller(hi++ === 0 ? ['kb:left', 'pad:0', 'touch:'] : ['kb:right', 'pad:1']);
       return KS.Input.controller(['kb:solo', 'pad:0', 'pad:1', 'touch:']);
     });
-    rend.setup(game); KS.game = game;
+    rend.winFocus = null; rend.setup(game); KS.game = game;
     buildHud();
     hud.classList.remove('hidden');
     touchEl.classList.toggle('hidden', !isTouch || humans === 0);
@@ -112,15 +214,31 @@
 
   // ---- 結果 ----
   ui.results = function () {
-    var g = game, w = g.winner;
+    var g = game, w = g.winner, humans = g.fighters.filter(function (f) { return !f.cpu; });
+    // 勝利数と解放
+    var before = { miyata: unlocked('miyata'), mukai: unlocked('mukai') };
+    if (humans.length === 1 && g.fighters.length > 1 && !w.cpu) {
+      save.cpuWins++;
+      if (w.id === 'miyata') save.miyataWins++;
+      store();
+    }
+    var news = ['miyata', 'mukai'].filter(function (id) { return !before[id] && unlocked(id); });
+    // 勝ちポーズ：勝ったキャラだけステージの真ん中でアップに
+    var st = g.stage.solids[0];
+    w.dead = false; w.x = (st.x1 + st.x2) / 2; w.y = st.y; w.facing = 1; w.state = 'idle'; w.buffs = {}; w.winPose = true;
+    rend.winFocus = w;
+    rend.bubble(w, w.def.lines.win, 2.6, 2.4, 1e6);
     hud.classList.add('hidden'); touchEl.classList.add('hidden');
     var rows = g.ranking.map(function (f, i) {
-      return '<tr><td>' + (i + 1) + '位</td><td><img src="' + f.def.face + '" style="width:40px;vertical-align:middle"> ' + f.def.name + '</td><td>' + Math.round(f.dealt) + '%</td><td>' + f.kos + '</td><td>' + f.falls + '</td></tr>';
+      return '<tr><td>' + (i + 1) + '</td><td class="nm"><img src="' + f.def.face + '"> ' + f.def.name + (f.cpu ? ' <small>CPU</small>' : '') + '</td><td>' + Math.round(f.dealt) + '%</td><td>' + f.kos + '</td><td>' + f.falls + '</td></tr>';
     }).join('');
-    var s = show('<h2>' + w.def.name + ' の勝ち！</h2><table class="help" style="width:100%;max-width:560px"><tr><th></th><th></th><th>与えたダメージ</th><th>撃墜</th><th>場外</th></tr>' + rows + '</table>' +
-      '<div class="menu"><button class="btn" data-a="again">もう一回</button><button class="btn gray" data-a="title">タイトルへ</button></div>', 'clear');
+    var s = show('<div class="result"><h2 style="color:' + KS.PCOLOR[w.slot] + '">' + w.def.name + ' の勝ち！</h2>' +
+      '<table><tr><th>順位</th><th></th><th>与えたダメージ</th><th>撃墜</th><th>場外</th></tr>' + rows + '</table>' +
+      news.map(function (id) { return '<div class="unlock">★ 隠しキャラ「' + KS.chars[id].name + '」が使えるようになった！</div>'; }).join('') +
+      '<div class="menu row"><button class="btn" data-a="again">もう一回</button><button class="btn blue" data-a="sel">キャラ選択へ</button><button class="btn gray" data-a="title">タイトルへ</button></div></div>', 'clear result-bg');
     s.querySelector('[data-a=again]').onclick = function () { ui.startMatch(ui.lastOpts); };
-    s.querySelector('[data-a=title]').onclick = ui.title;
+    s.querySelector('[data-a=sel]').onclick = function () { rend.winFocus = null; ui.select(ui.lastOpts.humans || 1); };
+    s.querySelector('[data-a=title]').onclick = function () { rend.winFocus = null; ui.title(); };
   };
 
   // ---- ポーズ ----

@@ -34,6 +34,12 @@ for (var i = 0; i < Math.max(chars.length, stages.length) * 2; i++) {
   assert(lost > 0, 'CPUどうしで1回も場外にならない');
 }
 assert(ended >= total / 2, '決着がつかない試合が多すぎる');
+// 4人乱闘（全ステージ）
+stages.forEach(function (st, i) {
+  var four = [0, 1, 2, 3].map(function (k) { return chars[(i * 4 + k) % chars.length]; });
+  var g4 = runMatch(four, st, 60 * 60 * 3, 7, 77 + i);
+  console.log('4人 @' + st + ' ' + four.join(',') + '  ' + (g4.frame / 60).toFixed(0) + '秒');
+});
 
 // ふっとばしの目安：最大ため横スマッシュがステージ中央から何％で撃墜できるか
 function killPct(charId, moveName, charge) {

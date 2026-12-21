@@ -62,6 +62,7 @@
 
   // 全員が入るようにカメラを動かす
   R.updateCamera = function () {
+    if (this.winFocus) { var w = this.winFocus, t0 = this.camT; t0.x += (w.x - t0.x) * 0.08; t0.y += (w.y + 1.2 - t0.y) * 0.08; t0.z += (13 - t0.z) * 0.06; this.cam.position.set(t0.x, t0.y + 0.5, t0.z); this.cam.lookAt(t0.x, t0.y - 1.6, 0); return; } // 勝者を画面の上半分に
     var g = this.game, b = g.stage.cam, minx = 1e9, maxx = -1e9, miny = 1e9, maxy = -1e9, n = 0;
     g.fighters.forEach(function (f) {
       if (f.dead && f.stocks <= 0) return;
@@ -149,7 +150,7 @@
     this.shake(1.2, 25); this.flash = 1;
   };
   // 吹き出しのセリフ
-  R.bubble = function (f, text) {
+  R.bubble = function (f, text, dx, dy, life) {
     var c = document.createElement('canvas'), x = c.getContext('2d'); c.width = 512; c.height = 128;
     x.font = '56px "Dela Gothic One", sans-serif'; var w = Math.min(500, x.measureText(text).width + 50);
     x.fillStyle = '#fff'; x.strokeStyle = '#000'; x.lineWidth = 6;
@@ -158,7 +159,7 @@
     x.fillStyle = '#111'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(text, 256, 55);
     var sp = new T.Sprite(new T.SpriteMaterial({ map: new T.CanvasTexture(c), transparent: true, depthTest: false }));
     sp.scale.set(3.2, 0.8, 1); sp.renderOrder = 20; this.scene.add(sp);
-    this.fx.push({ o: sp, t: 0, life: 70, grow: 1, follow: f, dy: 3.4 * f.size });
+    this.fx.push({ o: sp, t: 0, life: life || 70, grow: 1, follow: f, dx: dx || 0, dy: dy || 3.4 * f.size });
   };
   function roundRect(x, l, t, w, h, r) { x.beginPath(); x.moveTo(l + r, t); x.arcTo(l + w, t, l + w, t + h, r); x.arcTo(l + w, t + h, l, t + h, r); x.arcTo(l, t + h, l, t, r); x.arcTo(l, t, l + w, t, r); x.closePath(); }
 
@@ -166,7 +167,7 @@
     for (var i = this.fx.length - 1; i >= 0; i--) {
       var e = this.fx[i]; e.t++;
       e.o.scale.multiplyScalar(e.grow);
-      if (e.follow) e.o.position.set(e.follow.x, e.follow.y + e.dy, 2);
+      if (e.follow) e.o.position.set(e.follow.x + e.dx, e.follow.y + e.dy, 2);
       if (e.vx) e.o.position.x += e.vx;
       var k = e.follow ? Math.min(1, (e.life - e.t) / 15) : 1 - e.t / e.life;
       e.o.material.opacity = Math.max(0, k) * (e.fade ? 0.9 : 1);

@@ -7,6 +7,7 @@
     look: { shirt: 0x1d1d1f, pants: 0x30343c, acc: ['apron'], accColor: 0xd7262e },
     lines: { select: 'ほらこいよ', win: 'なんでいんの？' },
     voiceKO: 'nandeinno', // 相手を場外に飛ばしたときときどき
+    voiceSelect: 'horakoiyo', // キャラ選択で決定したとき
     moves: {
       ftilt: M('ftilt', { prop: 'plate', pose: 'push' }),
       fsmash: M('fsmash', { prop: 'plate', pose: 'overhead', hb: [H(13, 16, 1.0, 0.8, 0.65, 16, 40, 9, 15)] }),

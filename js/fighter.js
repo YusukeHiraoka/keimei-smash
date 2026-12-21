@@ -189,6 +189,7 @@
 
   // ---- つかみ・投げ ----
   P.grabHit = function (t) {
+    if (!this.move || this.grabbing) return; // 同じフレームで2人目はつかまない
     if (t.inv > 0 || t.dead || t.state === 'grabbed' || t.state === 'ledge' || !t.grounded && !this.move.airGrab) return;
     if (this.move && this.move.cmdThrow) { this.grabbing = t; t.grabbedBy = this; t.setState('grabbed'); t.move = null; this.startMove(this.move.cmdThrow); return; }
     this.move = null; this.setState('grabbing'); this.grabbing = t; this.pummelT = 0;
