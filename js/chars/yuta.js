@@ -4,7 +4,7 @@
   function boxTouch(f, p, g) { if (!p.ground) return false; f.eat('gift'); return true; } // 落ちた箱は食べて回復
   KS.defineChar({
     id: 'yuta', name: 'ゆうたさん', face: 'assets/faces/yuta.webp', title: 'みさきを辞めた男',
-    stats: { weight: 114, walk: 0.06, dash: 0.115, air: 0.075, jump: 0.27, djump: 0.25, gravity: 0.013 },
+    stats: { weight: 120, walk: 0.06, dash: 0.115, air: 0.075, jump: 0.28, djump: 0.25, gravity: 0.017, fall: 0.24, ffall: 0.34 },
     look: { outfit: 'sweat', shoes: 'sandal', extras: ['bedhead'], gakuranKeep: ['bedhead'],
       colors: [{ top: 0x8c8c99, bottom: 0x6c6c78, shoes: 0x2a5aa8 }, { top: 0x1f2a44, bottom: 0x1f2a44, shoes: 0x222222 }, { top: 0x7a2f3a, bottom: 0x5a2430, shoes: 0x111111 }, { top: 0x4a6a3a, bottom: 0x3a4a2a, shoes: 0x8a6a3a }] },
     lines: { select: 'え、オレ出るの？', win: 'お土産あるよ〜' },

@@ -14,7 +14,7 @@
     this.r = new T.WebGLRenderer({ canvas: canvas, antialias: true });
     this.r.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
     this.r.outputEncoding = T.sRGBEncoding;
-    this.cam = new T.PerspectiveCamera(30, 1, 0.5, 400);
+    this.cam = new T.PerspectiveCamera(30, 1, 1, 230); // near を大きく・far を小さく（奥行きの精度を上げてちらつきを防ぐ）
     this.cam.position.set(0, 4, 40);
     this.camT = { x: 0, y: 3, z: 40 };
     this.shakeT = 0;
@@ -45,7 +45,7 @@
     KS.enableShadows(this.stageGroup, true, true);
     this.views = game.fighters.map(function (f) { var v = KS.buildFighterView(f); sc.add(v.root); KS.enableShadows(v.body, true, false); v.shadow.visible = false; v.noBlob = hi; return v; });
     this.fx = []; this.projViews = new Map();
-    this.camT = { x: 0, y: 3, z: 40 }; this.snap = 2;
+    this.camT = { x: 0, y: 3, z: 40 }; this.snap = 2; this.fxF = null;
     this.cam.position.set(0, 3, 40);
   };
 
@@ -56,6 +56,7 @@
     if (KS.audio) for (i = 0; i < evs.length; i++) KS.audio.onEvent(evs[i], g);
     if (KS.ui) for (i = 0; i < evs.length; i++) KS.ui.onEvent(evs[i], g);
     for (i = 0; i < this.views.length; i++) KS.updateFighterView(this.views[i], g.fighters[i], g, this);
+    if (this.attackFx && !g.cutin) this.attackFx(g);
     if (this.syncWorld) this.syncWorld(g);
     if (g.stage.def.animate) g.stage.def.animate(this.stageGroup, g, this);
     this.updateFx();
@@ -120,6 +121,7 @@
   R.updateCamera = function () {
     if (this.camOverride) { this.camOverride(this.cam); return; }
     if (this.updateCutin()) return;
+    if (this.showFocus) { var sf = this.showFocus, c0 = this.camT; c0.x += (sf.x + 0.8 - c0.x) * 0.1; c0.y += (sf.y + 1.6 - c0.y) * 0.1; this.cam.position.set(c0.x, c0.y + 0.6, 14); this.cam.lookAt(c0.x, c0.y, 0); return; } // ?moves=1：近くで見せる
     if (this.winFocus) { var w = this.winFocus, t0 = this.camT; t0.x += (w.x - t0.x) * 0.08; t0.y += (w.y + 1.2 - t0.y) * 0.08; t0.z += (13 - t0.z) * 0.06; this.cam.position.set(t0.x, t0.y + 0.5, t0.z); this.cam.lookAt(t0.x, t0.y - 1.6, 0); return; } // 勝者を画面の上半分に
     var g = this.game, b = g.stage.cam, minx = 1e9, maxx = -1e9, miny = 1e9, maxy = -1e9, n = 0;
     g.fighters.forEach(function (f) {
@@ -235,15 +237,26 @@
   function roundRect(x, l, t, w, h, r) { x.beginPath(); x.moveTo(l + r, t); x.arcTo(l + w, t, l + w, t + h, r); x.arcTo(l + w, t + h, l, t + h, r); x.arcTo(l, t + h, l, t, r); x.arcTo(l, t, l + w, t, r); x.closePath(); }
 
   R.updateFx = function () {
+    if (KS.showcase && KS.showcase.held) return; // 確認用に止めているあいだは演出も止める
+    // 演出はゲームのフレームで進める（画面のリフレッシュレートや重さで長さが変わらないように）
+    var gf = this.game ? this.game.frame : 0, n = Math.max(0, Math.min(6, gf - (this.fxF == null ? gf - 1 : this.fxF))); this.fxF = gf;
+    if (!n && this.game && this.game.over) n = 1; // 試合終了後も消えていく
+    if (!n) return;
     for (var i = this.fx.length - 1; i >= 0; i--) {
-      var e = this.fx[i]; e.t++;
-      e.o.scale.multiplyScalar(e.grow);
+      var e = this.fx[i]; e.t += n;
+      e.o.scale.multiplyScalar(Math.pow(e.grow, n));
       if (e.follow) e.o.position.set(e.follow.x + e.dx, e.follow.y + e.dy, 2);
-      if (e.vx) e.o.position.x += e.vx;
-      if (e.vy) e.o.position.y += e.vy;
+      if (e.vx) e.o.position.x += e.vx * n;
+      if (e.vy) e.o.position.y += e.vy * n;
       var k = e.follow ? Math.min(1, (e.life - e.t) / 15) : 1 - e.t / e.life;
-      e.o.material.opacity = Math.max(0, k) * (e.fade ? 0.9 : 1);
-      if (e.t >= e.life) { this.scene.remove(e.o); e.o.geometry && e.o.geometry.dispose(); e.o.material.dispose(); this.fx.splice(i, 1); }
+      if (e.group) e.o.traverse(function (o) { if (o.material) { if (o.userData.op0 == null) o.userData.op0 = o.material.opacity; o.material.opacity = Math.max(0, k) * o.userData.op0; } });
+      else e.o.material.opacity = Math.max(0, k) * (e.fade ? 0.9 : 1);
+      if (e.t >= e.life) {
+        this.scene.remove(e.o);
+        if (e.group) e.o.traverse(function (o) { if (o.material) o.material.dispose(); if (o.geometry && o.geometry.type === 'RingGeometry') o.geometry.dispose(); });
+        else { e.o.geometry && e.o.geometry.type !== 'ShapeGeometry' && e.o.geometry.dispose(); e.o.material.dispose(); }
+        this.fx.splice(i, 1);
+      }
     }
   };
 
@@ -333,10 +346,13 @@
     var d = stage.def;
     stage.solids.forEach(function (s) {
       var W = s.x2 - s.x1, H = s.y - s.bottom;
-      var m = new T.Mesh(new T.BoxGeometry(W, H, 6), d.groundTex ? KS.pmat(d.groundTex, d.ground || 0x8a8f99, W / 3, H / 3) : mat(d.ground || 0x8a8f99));
-      m.position.set((s.x1 + s.x2) / 2, (s.y + s.bottom) / 2, 0); grp.add(m);
-      var top = new T.Mesh(new T.BoxGeometry(W + 0.1, 0.12, 6.1), d.topTex ? KS.pmat(d.topTex, d.groundTop || 0xb9bec6, W / 2, 3) : mat(d.groundTop || 0xb9bec6));
-      top.position.set((s.x1 + s.x2) / 2, s.y - 0.06, 0); grp.add(top);
+      // 本体は上面より少し下で止め、上面の板と同じ高さで重ならないようにする（Zファイティング対策）
+      var m = new T.Mesh(new T.BoxGeometry(W, H - 0.14, 6), d.groundTex ? KS.pmat(d.groundTex, d.ground || 0x8a8f99, W / 3, H / 3) : mat(d.ground || 0x8a8f99));
+      m.position.set((s.x1 + s.x2) / 2, (s.y - 0.14 + s.bottom) / 2, 0); grp.add(m);
+      var tm = d.topTex ? KS.pmat(d.topTex, d.groundTop || 0xb9bec6, W / 2, 3) : mat(d.groundTop || 0xb9bec6);
+      tm.polygonOffset = true; tm.polygonOffsetFactor = -1; tm.polygonOffsetUnits = -1;
+      var top = new T.Mesh(new T.BoxGeometry(W + 0.1, 0.14, 6.1), tm);
+      top.position.set((s.x1 + s.x2) / 2, s.y - 0.07 + 0.004, 0); grp.add(top);
     });
     stage.plats.forEach(function (p) {
       var m = new T.Mesh(new T.BoxGeometry(p.x2 - p.x1, 0.18, 2.4), d.platTex ? KS.pmat(d.platTex, d.plat || 0xd8dde4, (p.x2 - p.x1) / 2, 1) : mat(d.plat || 0xd8dde4));

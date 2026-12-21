@@ -4,7 +4,7 @@ var root = path.join(__dirname, '..');
 var html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 globalThis.KS = undefined;
 // index.html に並んでいる js のうち、描画・画面以外を順に読む
-var skip = /render|model|props|outfits|gfx|ui\.js|audio|three/;
+var skip = /render|model|props|outfits|gfx|attackfx|ui\.js|audio|three/;
 html.replace(/<script src="([^"?]+)/g, function (_, src) {
   if (skip.test(src)) return;
   vm.runInThisContext(fs.readFileSync(path.join(root, src), 'utf8'), { filename: src });
@@ -107,5 +107,38 @@ KS.charOrder.forEach(function (id) {
   g.step([Object.assign(KS.emptyInput(), { a: 1, aP: 1 }), none]); g.step([Object.assign(KS.emptyInput(), { a: 1 }), none]);
   for (i = 0; i < 10; i++) g.step([none, none]);
   assert.strictEqual(A.moveName, 'jab', '短く押したのに弱にならない');
+})();
+// 走り始めてすぐのAでもダッシュ攻撃／走りながら反対に入れるとブレーキ（turn）／床にぶつかる直前のガードで受け身
+(function () {
+  var none = KS.emptyInput();
+  KS.charOrder.forEach(function (id) {
+    var g = new KS.Game({ players: [{ char: id }, { char: 'kano' }], stage: 'final' }), A = g.fighters[0];
+    for (var i = 0; i < 30; i++) g.step([none, none]);
+    g.step([Object.assign(KS.emptyInput(), { x: 1, flickX: 1 }), none]); A.wantDash = 1;
+    g.step([Object.assign(KS.emptyInput(), { x: 1 }), none]);
+    assert.strictEqual(A.state, 'dash', id + ' がダッシュにならない');
+    g.step([Object.assign(KS.emptyInput(), { x: 1, a: 1, aP: 1 }), none]);
+    assert.strictEqual(A.moveName, 'dashatk', id + ' 走り始めのAでダッシュ攻撃が出ない（' + A.moveName + '）');
+    for (i = 0; i < 80 && A.state === 'attack'; i++) g.step([none, none]);
+    assert(i < 80, id + ' のダッシュ攻撃が終わらない');
+  });
+  var g = new KS.Game({ players: [{ char: 'hoshino' }, { char: 'okada' }], stage: 'final' }), A = g.fighters[0];
+  for (var i = 0; i < 30; i++) g.step([none, none]);
+  A.setState('dash'); A.vx = 0.12;
+  for (i = 0; i < 6; i++) g.step([Object.assign(KS.emptyInput(), { x: 1 }), none]);
+  g.step([Object.assign(KS.emptyInput(), { x: -1 }), none]);
+  assert.strictEqual(A.state, 'turn', '走りながら反対でブレーキにならない（' + A.state + '）');
+  // 重い星野は軽い岡田より止まるまで長くすべる
+  function slide(f) { var g2 = new KS.Game({ players: [{ char: f }, { char: 'kano' }], stage: 'final' }), B = g2.fighters[0]; for (var k = 0; k < 30; k++) g2.step([none, none]); B.setState('dash'); B.vx = 0.13; var x0 = B.x; for (k = 0; k < 60; k++) g2.step([none, none]); return B.x - x0; }
+  var sh = slide('hoshino'), so = slide('okada');
+  assert(sh > so * 1.15, '重さですべり方が変わらない ' + sh.toFixed(2) + ' / ' + so.toFixed(2));
+  console.log('すべり（星野／岡田）：' + sh.toFixed(2) + ' / ' + so.toFixed(2));
+  // 受け身
+  g = new KS.Game({ players: [{ char: 'yusuke' }, { char: 'kano' }], stage: 'final' }); A = g.fighters[0];
+  for (i = 0; i < 30; i++) g.step([none, none]);
+  A.y = 3; A.grounded = false; A.plat = null; A.setState('hitstun'); A.stun = 60; A.lvy = -0.5; A.vy = 0;
+  for (i = 0; i < 40 && A.state === 'hitstun'; i++) g.step([Object.assign(KS.emptyInput(), { shield: 1, shieldP: A.y < 1.2 && A.y > 0.3 ? 1 : 0 }), none]);
+  assert.strictEqual(A.state, 'tech', '床の直前のガードで受け身にならない（' + A.state + '）');
+  console.log('ダッシュ攻撃・ブレーキ・受け身 OK');
 })();
 console.log('OK');

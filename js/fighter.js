@@ -47,6 +47,7 @@
   P.update = function (inp) {
     if (this.dead) { this.sf++; if (this.sf > C.respawn.wait && this.stocks > 0) this.spawn([0, 0], true); return; }
     this.inp = inp;
+    if (inp.shieldP) this.techT = this.game.frame; // 受け身の受付
     if (this.hitlag > 0) { this.hitlag--; this.shake = this.hitlag; return; }
     this.shake = 0;
     var sm = this.speedMul();
@@ -129,6 +130,8 @@
       case 'shieldstun': if (this.sf >= this.stun) this.setState('shield'); return;
       case 'dizzy': this.vx = approach(this.vx, 0, this.st.friction); if (this.sf >= this.stun) this.setState('idle'); return;
       case 'roll': return this.rollState();
+      case 'turn': return this.turnState(inp, dir);
+      case 'tech': this.vx = 0; if (this.sf >= C.tech.frames) this.setState('idle'); return;
       case 'spotdodge':
         this.inv = this.sf >= C.spotDodge.inv[0] && this.sf <= C.spotDodge.inv[1] ? 2 : this.inv;
         if (this.sf >= C.spotDodge.frames) this.setState('idle'); return;
@@ -327,12 +330,12 @@
   P.groundMove = function (inp, dir) {
     var st = this.st, sm = this.size > 1 ? 1 / Math.sqrt(this.size) : 1;
     if (inp.y < -0.6 && Math.abs(inp.x) < 0.5) { if (this.state !== 'crouch') this.setState('crouch'); this.vx *= 0.7; return; }
-    if (this.wantDash && dir === this.wantDash && this.state !== 'dash') { this.facing = dir; this.setState('dash'); this.vx = dir * st.dash * 0.8 * sm; }
+    if (this.wantDash && dir === this.wantDash && this.state !== 'dash') { this.facing = dir; this.setState('dash'); this.dashF = this.game.frame; this.vx = dir * Math.max(Math.abs(this.vx), st.dash * 0.45) * sm; this.game.emit('dust', this, 0.6); }
     this.wantDash = 0;
     if (this.state === 'dash') {
-      if (!dir) { this.setState('idle'); }
-      else if (dir !== this.facing && this.sf > 4) { this.facing = dir; this.vx *= -0.3; this.sf = 0; }
-      else { this.vx += (dir * st.dash * sm - this.vx) * 0.3; return; }
+      if (!dir) { this.setState('idle'); if (Math.abs(this.vx) > st.dash * 0.6) this.game.emit('dust', this, 0.5); }
+      else if (dir !== this.facing && this.sf > 2) { this.setState('turn'); this.turnDir = dir; this.game.emit('dust', this, 1); return; } // ブレーキをかけてから振り向く
+      else { this.vx += (dir * st.dash * sm - this.vx) * C.move.dashAccel; return; } // 少しずつ加速
     }
     if (dir) {
       this.facing = dir;
@@ -340,8 +343,19 @@
       this.vx += Math.max(-0.02, Math.min(0.02, target - this.vx));
       if (this.state !== 'walk') this.setState('walk');
     } else {
-      this.vx = approach(this.vx, 0, st.friction * 2);
+      this.vx = approach(this.vx, 0, this.slideFric());
       if (this.state !== 'idle') this.setState('idle');
+    }
+  };
+  // 止まるときのすべり：重いキャラほどすべる
+  P.slideFric = function () { return this.st.friction * 2 * Math.pow(100 / this.st.weight, C.move.slideWeight); };
+  P.turnState = function (inp, dir) {
+    this.vx = approach(this.vx, 0, this.slideFric() * 1.6);
+    if (this.sf % 3 === 0) this.game.emit('dust', this, 0.6);
+    if (inp.jumpP) { this.facing = this.turnDir; this.setState('jumpsquat'); return; }
+    if (this.sf >= C.move.turnFrames || Math.abs(this.vx) < 0.01) {
+      this.facing = this.turnDir;
+      if (dir === this.turnDir) { this.setState('dash'); this.vx = dir * this.st.dash * 0.4; } else this.setState('idle');
     }
   };
 
@@ -358,7 +372,7 @@
   P.airDrift = function (inp) {
     var st = this.st, max = st.air * (this.helpless ? 0.7 : 1);
     if (Math.abs(inp.x) > 0.2) this.vx = approach(this.vx, inp.x * max, st.airAccel);
-    else this.vx = approach(this.vx, 0, st.airAccel * 0.4);
+    else this.vx = approach(this.vx, 0, st.airAccel * C.move.airDrag); // 空中は慣性が残る
   };
 
   P.jump = function (short, dbl) {
@@ -387,6 +401,8 @@
       return null;
     }
     var smash = inp.smashP || (inp.aP && flick);
+    // 走っているとき（走り始め直後も）のAは必ずダッシュ攻撃
+    if (ground && inp.aP && !inp.smashP && (this.state === 'dash' || this.game.frame - (this.dashF || -99) <= 8) && M.dashatk) return 'dashatk';
     if (inp.aP || inp.smashP) {
       if (!ground) {
         if (up) return 'uair'; if (down) return 'dair';
@@ -426,7 +442,7 @@
 
   P.startMove = function (name) {
     var mv = this.def.moves[name];
-    this.move = mv; this.moveName = name; this.mf = 0; this.hitRec = []; this.charge = 0; this.chargeHold = true;
+    this.move = mv; this.moveName = name; this.moveStartF = this.game.frame; this.mf = 0; this.hitRec = []; this.charge = 0; this.chargeHold = true;
     if (mv.super) { this.meter = 0; this.inv = Math.max(this.inv, mv.len); this.game.startCutin(this, mv); if (mv.voiceStart) this.game.emit('voice', this, mv.voiceStart); }
     this.setState('attack');
     if (mv.once && !this.grounded) { this.usedOnce = this.usedOnce || {}; this.usedOnce[name] = true; }
@@ -514,6 +530,7 @@
     if (this.move && this.move.grav != null) grav *= this.move.grav;
     if (this.state === 'hitstun') maxFall = st.fall * 1.2;
     if (this.state === 'airdodge' && this.adDir && this.sf < C.airDodge.inv[1]) grav = 0;
+    this.lastVy = this.vy + this.lvy; this.wasFastfall = this.fastfall;
     if (!this.grounded) {
       if (this.fastfall && this.vy < 0) this.vy = -st.ffall;
       else this.vy = Math.max(this.vy - grav, -maxFall);
@@ -567,7 +584,8 @@
   };
 
   P.hitWall = function (side) {
-    if (this.state === 'hitstun' && Math.abs(this.lvx) > 0.25) { this.lvx = -this.lvx * 0.6; this.game.emit('techwall', this); }
+    if (this.state === 'hitstun' && this.techT != null && this.game.frame - this.techT <= C.tech.window) { this.lvx = 0; this.lvy = 0; this.vx = 0; this.vy = 0.12; this.inv = Math.max(this.inv, C.tech.inv); this.setState('air'); this.techT = null; this.game.emit('tech', this); return; } // 壁受け身
+    if (this.state === 'hitstun' && Math.abs(this.lvx) > 0.25) { this.lvx = -this.lvx * 0.6; this.game.emit('techwall', this); this.game.emit('bounce', this, Math.abs(this.lvx)); }
     else { this.vx = 0; this.lvx = 0; }
   };
 
@@ -582,14 +600,24 @@
       return;
     }
     if (this.state === 'hitstun') {
-      if (this.lvy < -0.3 && this.stun > C.kb.tumble) { this.lvy = -this.lvy * 0.4; this.grounded = false; this.plat = null; return; } // 地面でバウンド
+      var techOk = this.techT != null && this.game.frame - this.techT <= C.tech.window;
+      if (techOk && this.stun > 8) { // 受け身：その場で起き上がる／左右に転がる
+        this.lvx = this.lvy = 0; this.vx = 0; this.inv = Math.max(this.inv, C.tech.inv); this.techT = null;
+        var tx = this.inp ? this.inp.x : 0;
+        if (Math.abs(tx) > 0.5) this.startRoll(Math.sign(tx)); else this.setState('tech');
+        this.game.emit('tech', this); return;
+      }
+      if (this.lvy < -0.3 && this.stun > C.kb.tumble) { this.game.emit('bounce', this, -this.lvy); this.lvy = -this.lvy * 0.4; this.grounded = false; this.plat = null; return; } // 地面でバウンド
       return;
     }
     if (this.landHook && this.landHook()) return;
     if (this.state === 'dizzy' || this.state === 'grabbed') return;
-    var dodge = this.state === 'airdodge';
+    var dodge = this.state === 'airdodge', fv = this.lastVy || 0;
     this.setState('land'); this.landLag = wasHelpless ? C.helplessLand : dodge ? C.airDodge.landLag : C.landLag;
+    if (fv < -this.st.fall * 0.9) this.landLag += C.move.hardLand; // 高いところから：少しかがむ
+    this.landHard = fv < -this.st.fall * 0.9;
     this.game.emit('land', this);
+    if (this.wasFastfall || fv < -this.st.fall * 1.05) this.game.emit('thud', this, Math.min(1.5, -fv * 4)); // 急降下のあとはズシン
   };
 
   // ---- 攻撃を受けた ----

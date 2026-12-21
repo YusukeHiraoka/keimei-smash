@@ -9,7 +9,7 @@
   function build3D(rend, skip) {
     var chars = KS.charOrder.filter(KS.unlocked);
     tg = new KS.Game({ players: chars.map(function (c, i) { return { char: c, cpu: 1, color: 0 }; }), stage: 'gate', rules: { items: false } });
-    rend.setup(tg, { evening: true }); rend.hideTags = true; KS.game = null;
+    rend.setup(tg, { evening: true, noProps: true }); rend.hideTags = true; KS.game = null;
     var n = chars.length, span = Math.min(17, n * 1.45);
     lineup = tg.fighters.map(function (f, i) {
       var tx = -span / 2 + span * (i + 0.5) / n, from = i % 2 ? 1 : -1;

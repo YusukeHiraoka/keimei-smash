@@ -52,7 +52,7 @@ KS.defineStage({
     // 開いている引き戸の門（左の門柱の外へ寄せてある）
     for (var gx = -9.6; gx <= -6.6; gx += 0.3) V.box(0.05, 1.6, 0.05, 0x3a3f46, gx, 0.85, -0.9, g);
     V.box(3.2, 0.08, 0.08, 0x3a3f46, -8.1, 1.62, -0.9, g); V.box(3.2, 0.08, 0.08, 0x3a3f46, -8.1, 0.1, -0.9, g);
-    V.box(20, 0.03, 0.12, 0x777777, 0, 0.01, -0.9, g); // レール
+    V.box(20, 0.03, 0.12, 0x777777, 0, 0.025, -0.9, g); // レール
     // 生け垣
     var hedgeM = KS.pmat('grass', 0x3f7a3a, 3, 1);
     [[-14, 7], [14, 7]].forEach(function (h) { var m = new T.Mesh(new T.BoxGeometry(h[1], 1.3, 1.2), hedgeM); m.position.set(h[0], 0.65, -1.6); g.add(m); });
@@ -201,8 +201,8 @@ KS.defineStage({
     for (var px = -60; px <= 60; px += 6) V.box(0.15, 8, 0.15, 0x2f4f3f, px, 3, -16, mid);
     var court2 = new T.Mesh(new T.BoxGeometry(120, 0.2, 14), KS.pmat('court', 0x2a6e8f, 30, 4)); court2.position.set(0, -0.5, -9); mid.add(court2);
     // コートの白線
-    V.box(21, 0.02, 0.1, 0xffffff, 0, 0.01, 1.8, g); V.box(21, 0.02, 0.1, 0xffffff, 0, 0.01, -1.8, g); V.box(0.1, 0.02, 3.6, 0xffffff, -6.4, 0.01, 0, g); V.box(0.1, 0.02, 3.6, 0xffffff, 6.4, 0.01, 0, g);
-    V.box(12.8, 0.02, 0.08, 0xffffff, 0, 0.01, 0, g);
+    V.box(21, 0.02, 0.1, 0xffffff, 0, 0.022, 1.8, g); V.box(21, 0.02, 0.1, 0xffffff, 0, 0.022, -1.8, g); V.box(0.1, 0.02, 3.6, 0xffffff, -6.4, 0.022, 0, g); V.box(0.1, 0.02, 3.6, 0xffffff, 6.4, 0.022, 0, g);
+    V.box(12.8, 0.02, 0.08, 0xffffff, 0, 0.022, 0, g);
     // ネット（足場）
     var nc = document.createElement('canvas'); nc.width = nc.height = 16; var nx = nc.getContext('2d');
     nx.strokeStyle = 'rgba(20,20,20,.9)'; nx.lineWidth = 1.5; nx.strokeRect(0, 0, 16, 16);

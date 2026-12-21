@@ -55,7 +55,7 @@
     if (!cache[key]) {
       var S = 128, c = document.createElement('canvas'); c.width = c.height = S;
       PAINT[kind](c.getContext('2d'), S, color, rnd(kind.length * 31 + (color & 0xff)));
-      var t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.encoding = T.sRGBEncoding; t.anisotropy = 4;
+      var t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.encoding = T.sRGBEncoding; t.anisotropy = KS.maxAniso || 4; t.generateMipmaps = true; t.minFilter = T.LinearMipmapLinearFilter;
       cache[key] = t;
     }
     var tx = cache[key].clone(); tx.needsUpdate = true; tx.repeat.set(rx || 1, ry || 1); return tx;
@@ -69,13 +69,19 @@
     if (L.indoor) { L.sky = 0xf4f8ff; L.amb = L.amb || 0.65; L.sun = 0xf2f6ff; L.dir = [1, 18, 6]; }
     sc.add(new T.HemisphereLight(L.sky, L.groundC, L.amb));
     var sun = new T.DirectionalLight(L.sun, L.sunI); sun.position.set(L.dir[0], L.dir[1], L.dir[2]);
+    KS.maxAniso = rend.r.capabilities.getMaxAnisotropy();
     sc.add(sun); sc.add(sun.target);
     var hi = KS.quality() === 'high';
     rend.r.shadowMap.enabled = hi;
     if (hi) {
       rend.r.shadowMap.type = T.PCFSoftShadowMap;
-      sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); sun.shadow.radius = 4; sun.shadow.bias = -0.0008;
-      var cm = sun.shadow.camera; cm.left = -16; cm.right = 16; cm.top = 14; cm.bottom = -8; cm.near = 1; cm.far = 60;
+      // 影のちらつき（シャドウアクネ）対策：bias と normalBias、影のカメラはステージの広さに合わせて狭く
+      sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.radius = 3; sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.035;
+      var st = rend.game && rend.game.stage, x1 = -12, x2 = 12;
+      if (st) st.solids.concat(st.plats).forEach(function (p) { x1 = Math.min(x1, p.x1 - 3); x2 = Math.max(x2, p.x2 + 3); });
+      var cm = sun.shadow.camera, d = new T.Vector3(L.dir[0], L.dir[1], L.dir[2]).normalize();
+      sun.position.set(d.x * 30, d.y * 30, d.z * 30); sun.target.position.set(0, 2, 0);
+      var half = Math.max(-x1, x2); cm.left = -half; cm.right = half; cm.top = 13; cm.bottom = -9; cm.near = 5; cm.far = 70; cm.updateProjectionMatrix();
     }
     if (L.indoor && hi) { // 蛍光灯の列
       [-6, 0, 6].forEach(function (x) { var p = new T.PointLight(0xeef4ff, 0.25, 22); p.position.set(x, 9, 3); sc.add(p); });

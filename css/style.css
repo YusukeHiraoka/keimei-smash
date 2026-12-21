@@ -36,11 +36,12 @@ button { font-family: inherit; touch-action: manipulation; }
 #touch .stick { position: absolute; left: 30px; bottom: 30px; width: 140px; height: 140px; border-radius: 50%; border: 3px solid rgba(255,255,255,.35); background: rgba(255,255,255,.08); opacity: .5; pointer-events: none; }
 #touch .stick.on { opacity: 1; }
 #touch .knob { position: absolute; left: 40px; top: 40px; width: 60px; height: 60px; border-radius: 50%; background: rgba(255,255,255,.55); }
-#touch .btns { position: absolute; right: max(14px, env(safe-area-inset-right)); bottom: max(10px, env(safe-area-inset-bottom)); width: 220px; height: 210px; }
+#touch .btns { position: absolute; right: max(10px, env(safe-area-inset-right)); bottom: max(6px, env(safe-area-inset-bottom)); width: 270px; height: 256px; }
 @media (max-height: 500px) { #touch .btns { transform: scale(.82); transform-origin: right bottom; } #cards { left: 22%; right: 26%; } .card { width: clamp(80px, 14vw, 150px); } }
-#touch .tb { position: absolute; left: calc(var(--x) * 74px); top: calc(var(--y) * 70px); width: 70px; height: 70px; border-radius: 50%;
+#touch .tb { position: absolute; left: calc(var(--cx) * 1px); top: calc(var(--cy) * 1px); transform: translate(-50%, -50%); width: 62px; height: 62px; border-radius: 50%;
   display: grid; place-items: center; font-size: 14px; background: rgba(255,255,255,.16); border: 3px solid rgba(255,255,255,.5); }
-#touch .tb.big { width: 82px; height: 82px; font-size: 30px; background: rgba(255,71,87,.35); }
+#touch .tb.big { width: 104px; height: 104px; font-size: 40px; background: rgba(255,71,87,.38); }
+#touch .tb.gr { background: rgba(61,220,132,.3); }
 #touch .tb.on { background: rgba(255,255,255,.55); }
 #touch [data-btn=b] { background: rgba(61,139,255,.35); font-size: 26px; }
 
@@ -194,3 +195,19 @@ h2 { text-align: center; margin: 4px 0 10px; font-size: 28px; transform: skewX(-
   .tcard { padding: 10px 8px; }
   .tstatus { padding: 4px 8px; } .hface img { width: 30px; height: 30px; }
 }
+
+/* ?moves=1 ワザ見本のワザ名 */
+#moveshow { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); z-index: 50; padding: 8px 22px; border-radius: 999px;
+  background: rgba(0,0,0,.72); color: #fff; font: 26px "Dela Gothic One", sans-serif; letter-spacing: .04em; pointer-events: none; white-space: nowrap; }
+
+/* 操作方法：スマホのボタン図 */
+.phonemap { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; margin: 6px 0 10px; }
+.phonemap ul { margin: 0; padding-left: 1.2em; font-size: 14px; line-height: 1.7; }
+.pm-screen { position: relative; width: 460px; height: 216px; border: 3px solid rgba(255,255,255,.6); border-radius: 26px; background: rgba(0,0,0,.35); flex: none; }
+.pm-stick { position: absolute; left: 26px; bottom: 26px; width: 92px; height: 92px; border-radius: 50%; border: 2px dashed rgba(255,255,255,.6); display: grid; place-items: center; font-size: 11px; }
+.pm-btns { position: absolute; right: 6px; bottom: 4px; width: 270px; height: 256px; transform: scale(.8); transform-origin: right bottom; }
+.pm { position: absolute; left: calc(var(--cx) * 1px); top: calc(var(--cy) * 1px); transform: translate(-50%, -50%); width: 62px; height: 62px; border-radius: 50%;
+  display: grid; place-items: center; font: 12px sans-serif; font-style: normal; background: rgba(255,255,255,.16); border: 2px solid rgba(255,255,255,.6); }
+.pm.big { width: 104px; height: 104px; font-size: 34px; background: rgba(255,71,87,.45); }
+.pm.gr { background: rgba(61,220,132,.35); } .pm.sm { background: rgba(255,170,40,.35); font-size: 11px; } .pm.spb { background: rgba(255,225,77,.35); }
+@media (max-width: 560px) { .pm-screen { transform: scale(.7); transform-origin: left top; margin-bottom: -60px; } }

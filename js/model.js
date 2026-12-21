@@ -37,6 +37,45 @@
     cast: { wind: { aF: -0.5, aB: -0.5 }, hit: { aF: 1.6, aB: 1.6, lean: 0.2 } },
     rollatk: { hit: { flip: 3, y: -0.4, aF: 2, aB: 2, lF: 1.5, lB: 1.5 } },
     ride: { hit: { aF: 1.3, aB: 1.3, lF: 1.2, lB: 1.2, y: -0.15, lean: 0.3 } },
+    // ---- キャラごとの動き分け（tw＝体のひねり、step＝前への踏み込み） ----
+    dart: { wind: { aF: -2.8, aB: 0.8, lean: -0.35, tw: -0.9 }, hit: { aF: 1.6, aB: -1.2, lean: 0.4, tw: 0.8, step: 0.4 } },
+    discus: { wind: { aF: -1.2, aB: -1.2, tw: -1.4, y: -0.15 }, hit: { aF: 1.5, aB: -1.5, tw: 1.4, spin: 1 } },
+    boardpush: { wind: { aF: 0.3, aB: 0.3, lean: -0.3, tw: -0.4 }, hit: { aF: 1.7, aB: 1.7, lean: 0.55, step: 0.7, lF: 0.6, lB: -0.7 } },
+    polevault: { wind: { aF: 1.5, aB: 1.5, y: -0.25, lean: 0.4 }, hit: { aF: -0.4, aB: -0.4, lF: 1.4, lB: 1.0, flip: 1 } },
+    pointup: { wind: { aF: -0.6, y: -0.15 }, hit: { aF: 3.1, aB: -0.8, lean: -0.35, y: 0.15, tw: 0.4 } },
+    lunge: { wind: { aF: -1.2, lean: -0.3, tw: -0.8, lB: -0.4 }, hit: { aF: 1.6, aB: -1.6, lean: 0.55, step: 0.9, lF: 1.1, lB: -0.9, y: -0.2, tw: 0.6 } },
+    pray: { wind: { aF: 0.4, aB: 0.4, y: -0.35 }, hit: { aF: 3.2, aB: 3.2, y: 0.3, lF: -0.4, lB: 0.4, lean: -0.1 } },
+    pointsweep: { wind: { y: -0.4, aF: -1, tw: -0.8 }, hit: { y: -0.5, aF: 1.5, lean: 0.5, tw: 1.2, lF: 1.4 } },
+    divepoint: { wind: { lean: 0.3 }, hit: { lean: 1.1, aF: 1.6, aB: 1.6, lF: -0.4, lB: -1.2, y: -0.25, step: 0.4 } },
+    chop: { wind: { aF: 3.2, lean: -0.4, tw: -0.5, y: 0.05 }, hit: { aF: 0.9, aB: -0.6, lean: 0.6, tw: 0.4, step: 0.4, y: -0.15 } },
+    fanswing: { wind: { aF: -2.4, aB: -1, tw: -1.3, lean: -0.2 }, hit: { aF: 1.6, aB: 0.6, tw: 1.3, lean: 0.3, step: 0.3 } },
+    hammer: { wind: { aF: 3.3, aB: 3.3, lean: -0.5, y: 0.1 }, hit: { aF: 0.5, aB: 0.5, lean: 0.8, step: 0.5, y: -0.3, lF: 0.8, lB: -0.6 } },
+    pose: { wind: { aF: -0.5, aB: -0.5, tw: -0.4 }, hit: { aF: 2.6, aB: -2.2, lean: -0.2, tw: 0.6, lF: 0.4 } },
+    scoop: { wind: { aF: -0.6, aB: -0.6, y: -0.4, lean: 0.4 }, hit: { aF: 3.0, aB: 3.0, y: 0.2, lean: -0.4, flip: -0.15 } },
+    divepen: { wind: { lean: 0.2, aF: -1 }, hit: { lean: 1.2, aF: 1.6, aB: -1.4, lF: -0.3, lB: -1.3, y: -0.3, step: 0.5 } },
+    surf: { wind: { y: -0.2 }, hit: { lean: -0.4, aF: 1.2, aB: -1.4, lF: 0.6, lB: -0.6, y: -0.2, tw: 0.9 } },
+    tubup: { wind: { aF: -0.3, aB: -0.3, y: -0.45 }, hit: { aF: 3.3, aB: 3.3, y: 0.35, lean: -0.3, lF: -0.3, lB: 0.3 } },
+    twirl: { wind: { aF: 1.4, aB: 1.4, tw: -0.8 }, hit: { aF: 1.6, aB: 1.6, spin: 1.5, y: -0.25 } },
+    shoulder: { wind: { lean: -0.1, aF: 0.4 }, hit: { lean: 0.7, aF: 1.4, aB: 1.2, lF: 1.0, lB: -0.9, step: 0.5, tw: -0.5 } },
+    traycharge: { wind: { lean: 0.2, aF: 1.4 }, hit: { lean: 0.8, aF: 1.6, aB: 1.4, lF: 1.2, lB: -1.0, step: 0.4 } },
+    float: { hit: { aF: 2.6, aB: 2.6, lF: 0.6, lB: 0.6, lean: -0.6, y: 0.1 } },
+    sleepkick: { wind: { y: -0.4, lean: -0.8 }, hit: { y: -0.55, lean: -1.2, lF: 2.0, lB: 1.6, aF: 2.6, aB: 2.6, spin: 1 } },
+    sleepslide: { hit: { lean: -1.4, y: -0.55, lF: 1.4, lB: 1.4, aF: 3.0, aB: 3.0 } },
+    wheelie: { hit: { aF: 1.3, aB: 1.3, lF: 1.2, lB: 1.2, lean: -0.7, y: 0.1 } },
+    stompdown: { wind: { lF: 2.2, lean: -0.4, y: 0.15 }, hit: { lF: 0.1, lean: 0.3, y: -0.35, aF: -1.2, aB: 1.2 } },
+    twirlup: { wind: { y: -0.3 }, hit: { aF: 3.1, aB: 3.1, spin: 2, y: 0.2 } },
+    present: { wind: { aF: -0.4, aB: -0.4 }, hit: { aF: 1.4, aB: 1.4, lean: 0.4, y: -0.3, tw: 0.4 } },
+    wokslide: { wind: { aF: -2, tw: -1 }, hit: { aF: 1.5, aB: -1, lean: 0.6, y: -0.3, tw: 1.2, lF: 1.2, lB: -0.8 } },
+    clap: { wind: { aF: -1.6, aB: -1.6, y: -0.2 }, hit: { aF: 1.5, aB: 1.5, y: -0.45, lean: 0.5, lF: 1, lB: 1 } },
+    shrink: { hit: { aF: 2.2, aB: 2.2, y: -0.4, lean: 0.4, lF: 0.8, lB: 0.8 } },
+    jabrush: { wind: { aF: -1, aB: -1 }, hit: { aF: 1.7, aB: 1.7, lean: 0.5, step: 0.3, tw: 0.5 } },
+    comet: { wind: { y: -0.4, aF: -0.5, aB: -0.5 }, hit: { aF: 3.2, aB: 3.2, lF: -0.5, lB: -0.5, flip: 1.5 } },
+    bodyslam: { wind: { lean: -0.6, aF: -1.4, aB: -1.4, y: 0.1 }, hit: { lean: 1.0, aF: 1.2, aB: 1.2, step: 0.8, y: -0.35, lF: 0.6, lB: -0.9 } },
+    bellyslide: { hit: { lean: 1.4, y: -0.55, aF: 2.6, aB: 2.6, lF: -1, lB: -1 } },
+    glare: { wind: { lean: -0.2 }, hit: { lean: 0.6, aF: -0.4, aB: -0.4, step: 0.3, y: -0.1, tw: 0.3 } },
+    jumpkick: { wind: { y: 0.2, lF: -0.6 }, hit: { lF: 1.7, lB: -0.6, lean: -0.5, y: 0.35, aF: -1.2, aB: 1.2, step: 0.5 } },
+    turnaround: { wind: { tw: 1.5 }, hit: { tw: 0, aF: 2.4, aB: -1.4, lean: 0.25 } },
+    shadowslide: { hit: { lean: 0.9, y: -0.45, aF: 1.8, aB: -1.8, lF: 1.2, lB: -1.1, step: 0.3 } },
   };
 
   var STATE_POSE = {
@@ -97,7 +136,7 @@
     s.scale.set(0.9, 0.45, 1); s.renderOrder = 10; return s;
   }
 
-  var ZERO = { aF: 0, aB: 0, lF: 0, lB: 0, lean: 0, y: 0, spin: 0, flip: 0 };
+  var ZERO = { aF: 0, aB: 0, lF: 0, lB: 0, lean: 0, y: 0, spin: 0, flip: 0, tw: 0, step: 0 };
 
   KS.updateFighterView = function (v, f, g, rend) {
     if (!v.shadowAdded) { rend.scene.add(v.shadow); v.shadowAdded = true; }
@@ -112,12 +151,12 @@
     v.body.rotation.y = f.facing > 0 ? -0.5 : Math.PI + 0.5;
     // 影：真下の床
     var gy = groundBelow(g.stage, f.x, f.y);
-    v.shadow.position.set(f.x, gy + 0.02, 0); v.shadow.visible = gy > -50 && (!v.noBlob || f.y - gy > 0.3); // 高画質では立っているときは本物の影
+    v.shadow.position.set(f.x, gy + 0.035, 0); v.shadow.visible = gy > -50 && (!v.noBlob || f.y - gy > 0.3); // 高画質では立っているときは本物の影
     var sc = Math.max(0.3, 1 - (f.y - gy) * 0.08) * sz; v.shadow.scale.set(sc, sc, sc);
 
     // ポーズ
     var tgt = poseFor(f, g), t = Date.now();
-    var c = v.cur, k = f.state === 'attack' ? 0.5 : 0.25;
+    var c = v.cur, k = f.state === 'attack' ? (f.activeNow ? 0.85 : 0.45) : 0.25;
     for (var key in ZERO) { var goal = tgt[key] || 0; c[key] = (c[key] || 0) + (goal - (c[key] || 0)) * (key === 'spin' || key === 'flip' ? 1 : k); }
     var walk = 0;
     if (f.state === 'walk' || f.state === 'dash') walk = Math.sin(g.frame * (f.state === 'dash' ? 0.45 : 0.3)) * (f.state === 'dash' ? 1.0 : 0.6);
@@ -134,7 +173,13 @@
     v.root.rotation.z = -lean * 0.6 * f.facing;
     if (c.flip) v.root.rotation.z += -c.flip * Math.PI * 2 * f.facing;
     if (c.spin) v.body.rotation.y += c.spin * Math.PI * 2;
-    if (f.state === 'hitstun' && f.stun > KS.CONFIG.kb.tumble) v.root.rotation.z = g.frame * 0.35 * f.facing;
+    v.body.rotation.y += (c.tw || 0) * (f.facing > 0 ? -1 : 1) * 0.6; // ひねり
+    v.body.position.x = (c.step || 0) * 0.45 * f.facing;               // 踏み込み
+    if (f.state === 'hitstun' && f.stun > KS.CONFIG.kb.tumble) {
+      var sp = Math.hypot(f.lvx + f.vx, f.lvy + f.vy);
+      v.tumbleA = (v.tumbleA || 0) + Math.max(0.12, sp * 0.9) * -Math.sign(f.lvx + f.vx || f.facing); // 飛ぶ勢いに合わせて回る
+      v.root.rotation.z = v.tumbleA;
+    } else v.tumbleA = 0;
     v.head.position.y = v.headBase + c.y * 0.6 + bob * 1.4;
     v.head.position.x = (v.hunch || 0) * 0.25 * f.facing; // 猫背は頭が少し前に出る
     v.headGroup.position.set(v.head.position.x, v.head.position.y, 0);
@@ -169,7 +214,7 @@
     if (f.state === 'attack' && f.move && f.move.prop) want[f.move.prop] = 1;
     if (f.held) want['item_' + f.held.kind] = 1;
     if (f.vehicle) want[f.vehicle] = 1;
-    for (var p in want) if (!v.props[p]) { var o = KS.makeProp(p, v.look); if (o) { (o.userData.attach === 'body' ? v.body : v.arms[0].hand).add(o); v.props[p] = o; } else v.props[p] = null; }
+    for (var p in want) if (!v.props[p]) { var o = KS.makeProp(p, v.look); if (o && o.userData.attach !== 'body' && p.indexOf('item_') !== 0 && p !== 'bike') o.scale.multiplyScalar(KS.CONFIG.motion.propScale); if (o) { (o.userData.attach === 'body' ? v.body : v.arms[0].hand).add(o); v.props[p] = o; } else v.props[p] = null; }
     for (var q in v.props) if (v.props[q]) v.props[q].visible = !!want[q];
     var holding = Object.keys(want).length > 0;
     v.hideOnProp.forEach(function (o) { o.visible = !holding; });
@@ -210,18 +255,28 @@
     for (; i < v.lines.length; i++) v.lines[i].visible = false;
   }
 
+  function amp(p, k) { var o = {}; for (var key in p) o[key] = (key === 'spin' || key === 'flip' || key === 'y' || key === 'tw' || key === 'step') ? p[key] : Math.max(-3.4, Math.min(3.4, p[key] * k)); return o; }
   function poseFor(f, g) {
     if (f.winPose) { var k = Math.sin(g.frame * 0.15); return { aF: 3.0, aB: 1.5 + k * 1.2, lF: 0.3 * k, lB: -0.3 * k, y: Math.abs(k) * 0.3, lean: -0.15 }; }
     if (f.state === 'attack' && f.move) {
-      var mv = f.move, P = POSES[mv.pose] || POSES.punch;
+      var mv = f.move, mp = KS.MOVE_POSES && KS.MOVE_POSES[f.id], P = POSES[(mp && mp[f.moveName]) || mv.pose] || POSES.punch;
       var first = 1e9, last = 0;
       (mv.hb || []).forEach(function (h) { first = Math.min(first, h.f[0]); last = Math.max(last, h.f[1]); });
       if (first === 1e9) { first = Math.min(6, mv.len / 3); last = mv.len * 0.7; }
-      var p;
-      if (f.mf < first) p = P.wind || {};
-      else if (f.mf <= last + 3) p = P.hit;
-      else p = f.mf < mv.len - 4 ? P.hit : {};
-      var out = Object.assign({}, p);
+      // 構え（ぐっと引く・ひねる）→ 攻撃の瞬間（大きく伸びて踏み込む）→ 戻り（少しよろける）
+      var p, A = KS.CONFIG.motion, out;
+      if (f.mf < first || f.charging) {
+        p = P.wind || {}; out = amp(p, A.wind);
+        out.tw = (p.tw != null ? p.tw : -0.5) * A.wind; out.lean = (out.lean || 0) - 0.12; out.y = (out.y || 0) - 0.06;
+      } else if (f.mf <= last + 3) {
+        p = P.hit; out = amp(p, A.hit);
+        out.tw = (p.tw != null ? p.tw : 0.55) * A.hit; out.step = (p.step != null ? p.step : 0.3) * A.hit;
+      } else {
+        var rk = (f.mf - last - 3) / Math.max(1, mv.len - last - 3);
+        out = amp(P.hit, A.recover * (1 - rk));
+        out.lean = (out.lean || 0) + Math.sin(rk * Math.PI * 2) * 0.12 * (1 - rk); // 戻りでよろける
+        out.step = 0.15 * (1 - rk);
+      }
       if (P.hit.spin && f.mf >= first) out.spin = Math.min(1, (f.mf - first) / Math.max(1, last - first + 2)) * P.hit.spin;
       if (P.hit.flip && f.mf >= first) out.flip = Math.min(1, (f.mf - first) / Math.max(1, last - first + 4)) * P.hit.flip;
       if (f.mf < first) { out.spin = 0; out.flip = 0; }

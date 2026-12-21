@@ -3,7 +3,7 @@
   var H = KS.H, M = KS.M;
   KS.defineChar({
     id: 'okada', name: '岡田', face: 'assets/faces/okada.webp', title: '存在感ゼロ',
-    stats: { weight: 86, dash: 0.16, air: 0.095, walk: 0.08 },
+    stats: { weight: 76, dash: 0.16, air: 0.095, walk: 0.08, gravity: 0.013, fall: 0.17, ffall: 0.26 },
     look: { outfit: 'hoodie', hunch: 0.28, gakuranKeep: [],
       colors: [{ top: 0x1c1d24, bottom: 0x2a2b33 }, { top: 0x3a3a40, bottom: 0x1c1c1c }, { top: 0x4a4f3a, bottom: 0x2a2a22 }, { top: 0x1f2540, bottom: 0x15182a }] },
     lines: { select: '……よろしく。', win: '……あ、勝った。' },

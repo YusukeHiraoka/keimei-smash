@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Josefin+Sans:wght@200;300&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=10">
+<link rel="stylesheet" href="css/style.css?v=11">
 </head>
 <body>
 <canvas id="view"></canvas>
@@ -27,12 +27,14 @@
 <div id="touch" class="hidden">
   <div class="stick"><div class="knob"></div></div>
   <div class="btns">
-    <div class="tb" data-btn="shield" style="--x:0;--y:2">ガード</div>
-    <div class="tb big" data-btn="a" style="--x:1;--y:1">A</div>
-    <div class="tb" data-btn="b" style="--x:0;--y:0">B</div>
-    <div class="tb" data-btn="jump" style="--x:2;--y:0">ジャンプ</div>
-    <div class="tb sm" data-btn="smash" style="--x:2;--y:2">スマッシュ</div>
-    <div class="tb spb" data-btn="sp" style="--x:1;--y:-1">超必殺</div>
+    <!-- 右手：まん中に大きいA、まわりに小さいボタン（親指が届く距離） -->
+    <div class="tb big" data-btn="a" style="--cx:140;--cy:128">A</div>
+    <div class="tb" data-btn="b" style="--cx:50;--cy:110">B</div>
+    <div class="tb" data-btn="jump" style="--cx:226;--cy:82">ジャンプ</div>
+    <div class="tb gr" data-btn="grab" style="--cx:228;--cy:170">つかみ</div>
+    <div class="tb" data-btn="shield" style="--cx:66;--cy:196">ガード</div>
+    <div class="tb sm" data-btn="smash" style="--cx:150;--cy:222">スマッシュ</div>
+    <div class="tb spb" data-btn="sp" style="--cx:150;--cy:36">超必殺</div>
   </div>
 </div>
 
@@ -40,35 +42,39 @@
 <div id="screens"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
-<script src="js/config.js?v=10"></script>
-<script src="js/chars/_base.js?v=10"></script>
-<script src="js/chars/yusuke.js?v=10"></script>
-<script src="js/chars/endo.js?v=10"></script>
-<script src="js/chars/satake.js?v=10"></script>
-<script src="js/chars/kano.js?v=10"></script>
-<script src="js/chars/komiya.js?v=10"></script>
-<script src="js/chars/hoshino.js?v=10"></script>
-<script src="js/chars/fujita.js?v=10"></script>
-<script src="js/chars/okada.js?v=10"></script>
-<script src="js/chars/hirashima.js?v=10"></script>
-<script src="js/chars/yuta.js?v=10"></script>
-<script src="js/chars/miyazato.js?v=10"></script>
-<script src="js/chars/miyata.js?v=10"></script>
-<script src="js/chars/mukai.js?v=10"></script>
-<script src="js/supers.js?v=10"></script>
-<script src="js/stages.js?v=10"></script>
-<script src="js/stages-keimei.js?v=10"></script>
-<script src="js/fighter.js?v=10"></script>
-<script src="js/game.js?v=10"></script>
-<script src="js/input.js?v=10"></script>
-<script src="js/ai.js?v=10"></script>
-<script src="js/audio.js?v=10"></script>
-<script src="js/render.js?v=10"></script>
-<script src="js/gfx.js?v=10"></script>
-<script src="js/model.js?v=10"></script>
-<script src="js/props.js?v=10"></script>
-<script src="js/outfits.js?v=10"></script>
-<script src="js/title.js?v=10"></script>
-<script src="js/ui.js?v=10"></script>
+<script src="js/config.js?v=11"></script>
+<script src="js/chars/_base.js?v=11"></script>
+<script src="js/chars/yusuke.js?v=11"></script>
+<script src="js/chars/endo.js?v=11"></script>
+<script src="js/chars/satake.js?v=11"></script>
+<script src="js/chars/kano.js?v=11"></script>
+<script src="js/chars/komiya.js?v=11"></script>
+<script src="js/chars/hoshino.js?v=11"></script>
+<script src="js/chars/fujita.js?v=11"></script>
+<script src="js/chars/okada.js?v=11"></script>
+<script src="js/chars/hirashima.js?v=11"></script>
+<script src="js/chars/yuta.js?v=11"></script>
+<script src="js/chars/miyazato.js?v=11"></script>
+<script src="js/chars/miyata.js?v=11"></script>
+<script src="js/chars/mukai.js?v=11"></script>
+<script src="js/supers.js?v=11"></script>
+<script src="js/moves-look.js?v=11"></script>
+<script src="js/stages.js?v=11"></script>
+<script src="js/stages-keimei.js?v=11"></script>
+<script src="js/fighter.js?v=11"></script>
+<script src="js/game.js?v=11"></script>
+<script src="js/input.js?v=11"></script>
+<script src="js/ai.js?v=11"></script>
+<script src="js/showcase.js?v=11"></script>
+<script src="js/audio.js?v=11"></script>
+<script src="js/render.js?v=11"></script>
+<script src="js/gfx.js?v=11"></script>
+<script src="js/attackfx.js?v=11"></script>
+<script src="js/physprops.js?v=11"></script>
+<script src="js/model.js?v=11"></script>
+<script src="js/props.js?v=11"></script>
+<script src="js/outfits.js?v=11"></script>
+<script src="js/title.js?v=11"></script>
+<script src="js/ui.js?v=11"></script>
 </body>
 </html>

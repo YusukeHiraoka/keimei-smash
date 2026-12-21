@@ -23,6 +23,7 @@
   // ---- 保存（ルール・勝利数・解放） ----
   var save = KS.save = Object.assign({ rules: Object.assign({}, KS.CONFIG.rules), cpuWins: 0, miyataWins: 0, last: null }, JSON.parse(localStorage.getItem('keimei-smash') || '{}'));
   if (save.rules.supers === undefined) save.rules.supers = true;
+  if (save.rules.moveNames === undefined) save.rules.moveNames = true;
   ui.store = store;
   function store() { try { localStorage.setItem('keimei-smash', JSON.stringify(save)); } catch (e) {} }
   function unlocked(id) {
@@ -60,6 +61,7 @@
       row('時間（分）', chips('time', [60, 120, 180, 300], ['1', '2', '3', '5'])) +
       row('アイテム', chips('items', [true, false], ['あり', 'なし'])) +
       row('超必殺技', chips('supers', [true, false], ['あり', 'なし'])) +
+      row('ワザ名の表示', chips('moveNames', [true, false], ['あり', 'なし'])) +
       row('画質', ['high', 'low'].map(function (q, i) { return '<button class="chip' + (KS.quality() === q ? ' on' : '') + '" data-q="' + q + '">' + ['高', '軽い'][i] + '</button>'; }).join('')) +
       '</div><div class="menu"><button class="btn gray" data-a="back">もどる</button></div>');
     s.querySelectorAll('[data-q]').forEach(function (b) { b.onclick = function () { save.quality = b.dataset.q; store(); KS.audio.sfx('select'); ui.rules(back); }; });
@@ -163,9 +165,15 @@
       '<b>PC（ひとり）</b>　移動：WASD／矢印　ジャンプ：スペース　A（攻撃）：J　B（必殺）：K　ガード：L　つかみ：U　スマッシュ：I＋方向　挑発：T<br>' +
       'ダッシュ：左右を2回すばやく押す　急降下：空中で下　すり抜け床から降りる：下<br>' +
       '<b>PC（ふたり）</b>　1P：WASD／F＝A G＝B スペース＝ジャンプ T＝ガード H＝つかみ Y＝スマッシュ　2P：矢印／．＝A ／＝B 右Shift＝ジャンプ ；＝ガード ’＝つかみ ，＝スマッシュ（テンキー1〜5,0でもOK）<br>' +
-      '<b>スマホ</b>　左半分をさわるとスティック。右にA・B・ジャンプ・ガード・スマッシュ・超必殺。ガード＋A＝つかみ<br>' +
+      '<b>スマホ（横向き）</b><div class="phonemap"><div class="pm-screen"><div class="pm-stick"><span>スティック</span></div>' +
+      '<div class="pm-btns"><i class="pm big" style="--cx:140;--cy:128">A</i><i class="pm" style="--cx:50;--cy:110">B</i><i class="pm" style="--cx:226;--cy:82">ジャンプ</i>' +
+      '<i class="pm gr" style="--cx:228;--cy:170">つかみ</i><i class="pm" style="--cx:66;--cy:196">ガード</i><i class="pm sm" style="--cx:150;--cy:222">スマッシュ</i><i class="pm spb" style="--cx:150;--cy:36">超必殺</i></div></div>' +
+      '<ul><li>左半分のどこかをさわるとスティック</li><li>つかんだあと、スティックを倒した方向に投げる（前・後・上・下）</li>' +
+      '<li>ガード中にスティック左右＝回避で転がる／下＝その場回避</li><li>空中でガード＝空中回避</li><li>ふっとばされて地面や壁に当たる直前にガード＝受け身</li></ul></div>' +
       '<b>ゲームパッド</b>　左スティック移動・下ボタンA・右/左ボタンB・上ボタンジャンプ・RB/トリガーでガード・LBつかみ・右スティックでスマッシュ<br>' +
       '<b>ワザ</b>　その場A＝弱（連打）／方向＋A＝強攻撃／ダッシュ中A＝ダッシュ攻撃／空中A＝空中攻撃5種／B＋方向＝必殺4種<br>' +
+      '<b>受け身</b>　ふっとんで床・壁にぶつかる直前にガード（左右を入れると転がって起きる）。ふっとび中にスティックを倒すと飛ぶ向きを少しずらせる<br>' +
+      '<b>ワザ見本</b>　URLの最後に ?moves=1&chars=satake のように付けると、そのキャラが全部のワザを順番に見せます<br>' +
       '<b>スマッシュの出し方（3通り）</b>　①スティックをはじくのと同時にA　②Aを押しっぱなし（PC：J長押し／スマホ：Aボタン長押し）。方向を入れながらで上・下スマッシュ、その場なら横スマッシュ　③スマッシュボタン（PC：I／パッド：右スティック／スマホ：スマッシュボタン）＋方向<br>' +
       'ためている間は体が光ってふるえ、足もとにゲージが出ます。約1秒で最大、はなすと発射（最大で1.4倍）<br>' +
       '<b>超必殺技</b>　攻撃を当てる・受けるとゲージがたまり、まんタンで体が光ります。B＋ガード（スマホ：光る超必殺ボタン／パッド：RB＋B）で発動。ルールで「なし」にもできます' +
@@ -187,7 +195,7 @@
       if (humans >= 2) return KS.Input.controller(hi++ === 0 ? ['kb:left', 'pad:0', 'touch:'] : ['kb:right', 'pad:1']);
       return KS.Input.controller(['kb:solo', 'pad:0', 'pad:1', 'touch:']);
     });
-    rend.winFocus = null; rend.setup(game); KS.game = game;
+    rend.winFocus = null; rend.showFocus = null; rend.setup(game); KS.game = game;
     buildHud();
     hud.classList.remove('hidden');
     touchEl.classList.toggle('hidden', !isTouch || humans === 0);
@@ -197,7 +205,7 @@
   };
 
   function stepGame() {
-    var inputs = ctrls.map(function (c, i) { return c instanceof KS.AI ? c.poll(game.fighters[i], game) : c.poll(); });
+    var inputs = ctrls.map(function (c, i) { return c instanceof KS.AI || c instanceof KS.Showcase ? c.poll(game.fighters[i], game) : c.poll(); });
     game.step(inputs);
   }
 
@@ -372,7 +380,9 @@
             continue;
           }
           if (game.over) { if (endT > 0 && --endT === 0) { ui.results(); break; } continue; }
+          var sc = KS.showcase; if (sc && sc.held) { acc = 0; break; } // 確認用：見本を止めてスクショ
           stepGame();
+          if (sc && sc.stopAt && sc.stopAt(game)) { sc.held = true; sc.stopAt = null; }
         }
         updateHud();
       } else acc = 0;
@@ -382,9 +392,15 @@
   requestAnimationFrame(loop);
 
   // ---- URLで直接はじめる（確認・スクショ用）：?chars=a,b&cpu=1,1&lv=5&stage=rooftop&ff=フレーム数 ----
-  if (Q.get('chars') || Q.get('stage')) {
-    var cs = (Q.get('chars') || 'yusuke,kano').split(','), lv = Q.get('lv') != null ? +Q.get('lv') : 5, allCpu = Q.get('cpu') === 'all';
+  if (Q.get('chars') || Q.get('stage') || Q.get('moves')) {
+    var show = Q.get('moves') === '1';
+    var cs = (Q.get('chars') || 'yusuke,kano').split(','), lv = show ? -1 : Q.get('lv') != null ? +Q.get('lv') : 5, allCpu = Q.get('cpu') === 'all';
+    if (show && cs.length < 2) cs.push(cs[0] === 'kano' ? 'yusuke' : 'kano');
     ui.startMatch({ players: cs.map(function (c, i) { return { char: c, cpu: allCpu || i > 0 ? (lv || -1) : 0, color: +(Q.get('color') || 0), gakuran: Q.get('outfit') === 'gakuran' }; }), stage: Q.get('stage') || 'rooftop',
-      rules: { mode: Q.get('mode') || 'stock', stocks: +(Q.get('stocks') || 3), items: Q.get('items') !== '0', itemRate: +(Q.get('itemRate') || KS.CONFIG.rules.itemRate), supers: Q.get('supers') !== '0' }, seed: +(Q.get('seed') || 0) || undefined });
+      rules: { mode: Q.get('mode') || 'stock', stocks: +(Q.get('stocks') || 3), items: show ? false : Q.get('items') !== '0', itemRate: +(Q.get('itemRate') || KS.CONFIG.rules.itemRate), supers: Q.get('supers') !== '0' }, seed: +(Q.get('seed') || 0) || undefined });
+    if (show) { // ワザ見本：1Pを自動操作にして、上にワザ名を出す
+      var lab = document.createElement('div'); lab.id = 'moveshow'; document.body.appendChild(lab);
+      ctrls[0] = new KS.Showcase(lab); freeze = 0; rend.showFocus = game.fighters[0];
+    }
   } else ui.title();
 })();

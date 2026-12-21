@@ -193,7 +193,7 @@ KS.defineStage({
     V.box(50, 18, 0.4, 0xd9cdb8, 0, 6, -9, g);
     for (var x = -20; x <= 20; x += 4) V.box(0.3, 18, 0.5, 0xbfae92, x, 6, -8.7, g);
     V.text('啓明', '#c4161c', null, 6, 3, 0, 9, -8.6, g);
-    V.box(20, 0.02, 0.1, 0xffffff, 0, 0.01, 0.5, g); V.cyl(2, 0.03, 0xffffff, 0, 0.01, 0, g, 24);
+    V.box(20, 0.02, 0.1, 0xffffff, 0, 0.022, 0.5, g); V.cyl(2, 0.03, 0xffffff, 0, 0.022, 0, g, 24);
     [-1, 1].forEach(function (sd) {
       var bx = sd * 8.2;
       V.box(2.2, 1.6, 0.1, 0xffffff, sd * 9.4, 5.8, -0.6, g);               // ボード

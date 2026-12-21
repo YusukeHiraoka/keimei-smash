@@ -11,7 +11,7 @@
       a: ['Period', 'Numpad1'], b: ['Slash', 'Numpad2'], jump: ['ShiftRight', 'Numpad3', 'Enter'], shield: ['Semicolon', 'Numpad0'], grab: ['Quote', 'Numpad4'], smash: ['Comma', 'Numpad5'], taunt: ['KeyP'] },
   };
   var keys = {};
-  var touch = { x: 0, y: 0, a: 0, b: 0, jump: 0, shield: 0, smash: 0, sp: 0, active: false };
+  var touch = { x: 0, y: 0, a: 0, b: 0, jump: 0, shield: 0, grab: 0, smash: 0, sp: 0, active: false };
 
   function Device(kind, n) { this.kind = kind; this.n = n; }
   Device.prototype.raw = function () {
@@ -21,7 +21,7 @@
       r.x = any('right') - any('left'); r.y = any('up') - any('down'); r.digital = true;
       ['a', 'b', 'jump', 'shield', 'grab', 'smash', 'taunt', 'sp'].forEach(function (k) { r[k] = any(k); });
     } else if (this.kind === 'touch') {
-      r.x = touch.x; r.y = touch.y; r.a = touch.a; r.b = touch.b; r.jump = touch.jump; r.shield = touch.shield; r.smash = touch.smash; r.sp = touch.sp;
+      r.x = touch.x; r.y = touch.y; r.a = touch.a; r.b = touch.b; r.jump = touch.jump; r.shield = touch.shield; r.grab = touch.grab; r.smash = touch.smash; r.sp = touch.sp;
     } else if (this.kind === 'pad') {
       var pads = navigator.getGamepads ? navigator.getGamepads() : [], p = pads && pads[this.n];
       if (!p) return r;

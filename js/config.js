@@ -12,7 +12,7 @@ KS.CONFIG = {
     decay: 0.94,      // ふっとび速度の減り方（毎フレーム掛ける）
     stun: 1.5,        // kb 1 あたりののけぞりフレーム
     tumble: 22,       // これ以上のkbでくるくる回る
-    hitlagBase: 3, hitlagPerDmg: 0.35, hitlagMax: 14,
+    hitlagBase: 3, hitlagPerDmg: 0.5, hitlagMax: 18,
     di: 12,           // ずらし（スティックで変えられる角度・度）
     smashChargeMax: 60, smashChargeMult: 1.4, // スマッシュ：最大ためフレーム と その時の倍率
   },
@@ -59,6 +59,25 @@ KS.CONFIG = {
     burst: { satake: 0xff7043, endo: 0x4fc3ff, yuta: 0xb388ff, kano: 0xff3b3b, yusuke: 0xffd54a, fujita: 0xff8a00, miyazato: 0xff2d2d,
       komiya: 0x66ff7a, okada: 0xbdbdbd, hoshino: 0xfff27a, hirashima: 0xffeb3b, miyata: 0xffffff, mukai: 0xff80ab },
   },
+  // ---- 攻撃の見せ方 ----
+  swoosh: {
+    sweep: 1.5,          // 弧の帯の長さ（ラジアン）
+    colors: { normal: 0xffffff, dash: 0xfff0a0, air: 0x7fe0ff, smash: 0xff7a1a, grab: 0x9dff9a, super: 0xffe14d },
+    shakePerDmg: 0.035,  // ダメージ1あたりの画面の揺れ
+    speedLinesKb: 30,    // これ以上のふっとばしで集中線
+    smokeSpeed: 0.35,    // これより速くふっとぶと煙の尾
+  },
+  motion: { wind: 1.5, hit: 1.45, recover: 0.45, propScale: 1.5 }, // 構え・攻撃の瞬間・戻りの大きさ、持ち物の大きさ
+  physProps: { max: 24, maxLow: 8 }, // ステージの小物（物理）の最大数（画質：高／軽い）
+  // ---- 動きの手ざわり ----
+  move: {
+    dashAccel: 0.12,   // ダッシュの加速（1に近いほどすぐ最高速）
+    slideWeight: 1.3,  // 止まるときのすべりが重さでどれだけ変わるか
+    turnFrames: 10,    // 走りながら反対に入れたときのブレーキの長さ
+    airDrag: 0.25,     // 空中で手を離したときの横の減り方（小さいほど慣性が残る）
+    hardLand: 4,       // 高いところから落ちたときの着地のかがみ（フレーム）
+  },
+  tech: { window: 12, inv: 20, frames: 22 }, // 受け身：ガードを押してから何フレーム以内・無敵・起き上がり
   // ---- 超必殺技 ----
   super: {
     gainDeal: 0.9,     // 与えたダメージ1％あたりのゲージ増加（100でまんタン）

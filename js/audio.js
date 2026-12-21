@@ -46,6 +46,16 @@
     boom: function () { noise(0.3, 0.35, 200); },
     shoot: function () { tone(700, 0.08, 'square', 0.08, 0.5); },
     ding: function () { tone(1320, 0.25, 'sine', 0.18); setTimeout(function () { tone(990, 0.3, 'sine', 0.18); }, 160); },
+    // 風を切る音：軽い攻撃は高く短く、重い攻撃は低く長く
+    whoosh: function (p) {
+      if (!ctx) return;
+      var d = Math.min(20, p.d || 5), dur = 0.06 + d * 0.012, f0 = 3600 - d * 140;
+      var n = Math.floor(ctx.sampleRate * dur), b = ctx.createBuffer(1, n, ctx.sampleRate), x = b.getChannelData(0);
+      for (var i = 0; i < n; i++) x[i] = (Math.random() * 2 - 1) * Math.sin(Math.PI * i / n);
+      var s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(), t = ctx.currentTime;
+      f.type = 'bandpass'; f.Q.value = 1.2; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(Math.max(200, f0 * 0.35), t + dur);
+      s.buffer = b; g.gain.value = 0.25 + d * 0.012; s.connect(f); f.connect(g); g.connect(master); s.start();
+    },
     vroom: function () { tone(70, 0.5, 'sawtooth', 0.25, 2.2); },
   };
 
@@ -113,7 +123,7 @@
       if (t === 'hit') SFX[e.b.kb > 28 ? 'big' : 'hit'](e.b);
       else if (t === 'shield' || t === 'break' || t === 'ko' || t === 'heal') SFX[t]();
       else if (t === 'jump' || t === 'djump') SFX.jump();
-      else if (t === 'move') SFX.swing();
+      else if (t === 'move') {}
       else if (t === 'sfx') KS.audio.sfx(e.b);
       else if (t === 'voice') KS.audio.voice(e.b);
       // 遠藤が場外に飛ばしたとき「なんでいんの？」
