@@ -17,7 +17,7 @@
     this.cam = new T.PerspectiveCamera(30, 1, 0.5, 400);
     this.cam.position.set(0, 4, 40);
     this.camT = { x: 0, y: 3, z: 40 };
-    this.shakeT = 0; this.flash = 0;
+    this.shakeT = 0;
     this.resize();
     var self = this;
     window.addEventListener('resize', function () { self.resize(); });
@@ -147,7 +147,7 @@
     m.rotation.z = ang - Math.PI / 2 + Math.PI;
     this.scene.add(m); this.fx.push({ o: m, t: 0, life: 40, grow: 1.0, fade: true });
     this.ring(x, y, 0xffffff, 3);
-    this.shake(1.2, 25); this.flash = 1;
+    this.shake(1.2, 25);
   };
   // 吹き出しのセリフ
   R.bubble = function (f, text, dx, dy, life) {

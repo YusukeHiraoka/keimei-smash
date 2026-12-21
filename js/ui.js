@@ -4,7 +4,7 @@
   var Q = new URLSearchParams(location.search);
   var rend = KS.rend = new KS.Renderer($('#view'));
   var screens = $('#screens'), hud = $('#hud'), touchEl = $('#touch');
-  var isTouch = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+  var isTouch = 'ontouchstart' in window || navigator.maxTouchPoints > 0 || Q.get('touch') === '1';
   KS.setupTouch(touchEl);
   // ピンチ・ダブルタップ拡大・長押しメニューを止める
   ['gesturestart', 'gesturechange', 'gestureend'].forEach(function (e) { document.addEventListener(e, function (ev) { ev.preventDefault(); }, { passive: false }); });
@@ -72,8 +72,8 @@
     function render() {
       var grid = KS.charOrder.map(function (id) {
         var d = KS.chars[id], ok = unlocked(id);
-        return '<button class="face' + (ok ? '' : ' locked') + '" data-id="' + id + '">' + (ok ? '<img src="' + d.face + '"><span>' + d.name + '</span>' : '<b>？</b><span>' + d.unlock + '</span>') + '</button>';
-      }).join('') + '<button class="face" data-id="random"><b>?</b><span>おまかせ</span></button>';
+        return '<button class="fbtn' + (ok ? '' : ' locked') + '" data-id="' + id + '">' + (ok ? '<img src="' + d.face + '"><span>' + d.name + '</span>' : '<b>？</b><span>' + d.unlock + '</span>') + '</button>';
+      }).join('') + '<button class="fbtn" data-id="random"><b>?</b><span>おまかせ</span></button>';
       var sl = slots.map(function (x, i) {
         var d = x.char && KS.chars[x.char];
         return '<div class="slot' + (i === active ? ' on' : '') + '" data-i="' + i + '" style="--pc:' + KS.PCOLOR[i] + '">' +
@@ -87,7 +87,7 @@
       var s = show('<div class="selhead"><button class="btn gray small" data-a="back">もどる</button><h2>キャラクターをえらぶ</h2><button class="btn gray small" data-a="rules">ルール</button></div>' +
         '<div class="grid">' + grid + '</div><div class="slots">' + sl + '</div>' +
         '<div class="menu" style="margin-top:12px"><button class="btn' + (ready ? '' : ' gray') + '" data-a="go">' + (ready ? 'ステージをえらぶ ▶' : 'キャラをえらんでね') + '</button></div>');
-      s.querySelectorAll('.face').forEach(function (b) {
+      s.querySelectorAll('.fbtn').forEach(function (b) {
         b.onclick = function () {
           var id = b.dataset.id;
           if (id !== 'random' && !unlocked(id)) { KS.audio.sfx('select'); return; }
@@ -287,6 +287,6 @@
   if (Q.get('chars')) {
     var cs = Q.get('chars').split(','), lv = Q.get('lv') != null ? +Q.get('lv') : 5, allCpu = Q.get('cpu') === 'all';
     ui.startMatch({ players: cs.map(function (c, i) { return { char: c, cpu: allCpu || i > 0 ? (lv || -1) : 0 }; }), stage: Q.get('stage') || 'rooftop',
-      rules: { mode: Q.get('mode') || 'stock', stocks: +(Q.get('stocks') || 3), items: Q.get('items') !== '0' }, seed: +(Q.get('seed') || 0) || undefined });
+      rules: { mode: Q.get('mode') || 'stock', stocks: +(Q.get('stocks') || 3), items: Q.get('items') !== '0', itemRate: +(Q.get('itemRate') || KS.CONFIG.rules.itemRate) }, seed: +(Q.get('seed') || 0) || undefined });
   } else ui.title();
 })();

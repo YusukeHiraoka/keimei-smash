@@ -21,6 +21,7 @@
     this.frame++;
     var fs = this.fighters;
     if (this.stage.update) this.stage.update(this);
+    if (this.rules.items && this.frame % this.rules.itemRate === 0) this.dropRandomItem();
     for (var i = 0; i < fs.length; i++) fs[i].update(inputs[i] || KS.emptyInput());
     if (this.stepExtras) this.stepExtras();
     this.hits();
@@ -234,6 +235,14 @@
         for (var j = 0; j < fs.length; j++) { var f = fs[j]; if (!f.dead && KS.hurtTouch(f, it.x, it.y, it.r)) { f.eat(it.kind); its.splice(i, 1); break; } }
       }
     }
+  };
+  G.dropRandomItem = function () {
+    var w = C.items.spawn, total = 0, k;
+    for (k in w) total += w[k];
+    var r = this.rng() * total;
+    for (k in w) { r -= w[k]; if (r <= 0) break; }
+    var s = this.stage.solids[0];
+    this.spawnItem(k, s.x1 + 1 + this.rng() * (s.x2 - s.x1 - 2), s.y + 9, 0, 0);
   };
   G.nearItem = function (f) {
     var best = null, bd = 1.3;

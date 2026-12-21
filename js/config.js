@@ -48,6 +48,8 @@ KS.CONFIG = {
     plate:    { d: 7, a: 45, b: 6, g: 7, spd: 0.45 },
     bike:     { d: 14, a: 40, b: 10, g: 12, spd: 0.35 },
     star:     { d: 16, a: 50, b: 10, g: 13 },
+    // 試合中に空から降ってくるアイテムと出やすさ（ルールで「アイテムあり」のとき、rules.itemRate フレームごと）
+    spawn: { bento: 2, meatball: 3, chalk: 3, plate: 3, star: 1 },
   },
   // ---- ボイス ----
   voice: { nandeChance: 0.4, abunaiChance: 0.35 },
