@@ -68,7 +68,35 @@
     try { c.o.stop(t + 0.06); c.o2.stop(t + 0.06); } catch (e) {}
   }
 
+  // 時間を決めて音を鳴らす（メロディ用）。type: 'brass'＝のこぎり波をこもらせた金管っぽい音
+  function note(f, at, dur, type, vol, dest) {
+    if (!ctx) return;
+    var t = ctx.currentTime + at, o = ctx.createOscillator(), g = ctx.createGain(), out = g;
+    if (type === 'brass' || type === 'bell') {
+      var fl = ctx.createBiquadFilter(); fl.type = 'lowpass';
+      fl.frequency.setValueAtTime(type === 'brass' ? 700 : 4000, t); if (type === 'brass') fl.frequency.linearRampToValueAtTime(2200, t + 0.06);
+      o.connect(fl); fl.connect(g);
+    } else o.connect(g);
+    o.type = type === 'brass' ? 'sawtooth' : type === 'bell' ? 'sine' : (type || 'square');
+    o.frequency.setValueAtTime(f, t);
+    var v = vol || 0.1;
+    if (type === 'bell') { g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur); }
+    else { g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + 0.03); g.gain.setValueAtTime(v, t + Math.max(0.04, dur - 0.06)); g.gain.linearRampToValueAtTime(0.0001, t + dur); }
+    g.connect(dest || master); o.start(t); o.stop(t + dur + 0.05);
+    if (type === 'bell') { var o2 = ctx.createOscillator(), g2 = ctx.createGain(); o2.type = 'sine'; o2.frequency.value = f * 2.76; g2.gain.setValueAtTime(v * 0.3, t); g2.gain.exponentialRampToValueAtTime(0.001, t + dur * 0.5); o2.connect(g2); g2.connect(dest || master); o2.start(t); o2.stop(t + dur); }
+  }
+  var NOTE = function (n) { return 440 * Math.pow(2, (n - 69) / 12); }; // MIDI番号→周波数
+  // 学校のチャイム（キーンコーンカーンコーン：昔からある鐘の旋律）
+  function chime() { [[64, 0], [60, 0.7], [62, 1.4], [55, 2.1], [55, 3.2], [62, 3.9], [64, 4.6], [60, 5.3]].forEach(function (n) { note(NOTE(n[0] + 12), n[1], 1.6, 'bell', 0.12); }); }
+  // 吹奏楽の練習（オリジナルの短いフレーズ。遠くから聞こえるように小さめ）
+  function brass() {
+    var ph = [[67, 0, .3], [72, .3, .3], [76, .6, .3], [79, .9, .6], [77, 1.5, .3], [76, 1.8, .3], [74, 2.1, .3], [72, 2.4, .9]];
+    ph.forEach(function (n) { note(NOTE(n[0] - 12), n[1], n[2], 'brass', 0.05); note(NOTE(n[0] - 24), n[1], n[2], 'brass', 0.035); });
+    [[48, 0, 1.5], [53, 1.5, 1.8]].forEach(function (n) { note(NOTE(n[0]), n[1], n[2], 'brass', 0.03); note(NOTE(n[0] + 4), n[1], n[2], 'brass', 0.025); });
+  }
+
   KS.audio = {
+    note: note, NOTE: NOTE, ctx: function () { return ctx; }, master: function () { return master; },
     unlock: unlock,
     sfx: function (n, p) { if (SFX[n]) SFX[n](p || {}); },
     // ボイスは1本だけ。鳴っている間は次を鳴らさない
@@ -93,7 +121,11 @@
       // ガケつかまりで復帰したとき（ふっとばされた後）ときどき「危ない！危ない！」
       if (t === 'ledge' && e.a.lastHitT && g.frame - e.a.lastHitT < 300 && Math.random() < KS.CONFIG.voice.abunaiChance) KS.audio.voice('abunai');
       if (t === 'counter') SFX.ding();
+      if (t === 'chime') chime();
+      if (t === 'brass') brass();
+      if (t === 'tennisball') tone(900, 0.05, 'square', 0.12, 0.6);
       if (t === 'charge') chargeStart(e.a.slot);
+      if (t === 'proj' && e.a.def && !e.a.def.nohit) SFX.shoot();
       if (t === 'cutin') { SFX.big(); setTimeout(function () { tone(220, 0.6, 'sawtooth', 0.2, 4); }, 60); }
       if (t === 'meterFull') { tone(880, 0.1, 'square', 0.12); setTimeout(function () { tone(1320, 0.2, 'square', 0.12); }, 90); }
       if (t === 'chargeEnd' || t === 'ko') chargeStop(e.a.slot);

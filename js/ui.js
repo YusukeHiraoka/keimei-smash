@@ -22,6 +22,8 @@
 
   // ---- 保存（ルール・勝利数・解放） ----
   var save = KS.save = Object.assign({ rules: Object.assign({}, KS.CONFIG.rules), cpuWins: 0, miyataWins: 0, last: null }, JSON.parse(localStorage.getItem('keimei-smash') || '{}'));
+  if (save.rules.supers === undefined) save.rules.supers = true;
+  ui.store = store;
   function store() { try { localStorage.setItem('keimei-smash', JSON.stringify(save)); } catch (e) {} }
   function unlocked(id) {
     var U = KS.CONFIG.unlock;
@@ -34,6 +36,7 @@
   // ---- タイトル ----
   ui.title = function () {
     game = null; hud.classList.add('hidden'); touchEl.classList.add('hidden');
+    if (KS.Title) return KS.Title.open(ui, save);
     var s = show('<div class="title">啓明大乱闘</div><div class="subtitle">KEIMEI DAIRANTO</div>' +
       '<div class="menu"><button class="btn" data-go="1">ひとりで（CPUと対戦）</button>' +
       '<button class="btn blue" data-go="2">ふたりで（1台で対戦）</button>' +
@@ -57,11 +60,13 @@
       row('時間（分）', chips('time', [60, 120, 180, 300], ['1', '2', '3', '5'])) +
       row('アイテム', chips('items', [true, false], ['あり', 'なし'])) +
       row('超必殺技', chips('supers', [true, false], ['あり', 'なし'])) +
-      '</div><div class="menu"><button class="btn gray">もどる</button></div>');
-    s.querySelectorAll('.chip').forEach(function (b) {
+      row('画質', ['high', 'low'].map(function (q, i) { return '<button class="chip' + (KS.quality() === q ? ' on' : '') + '" data-q="' + q + '">' + ['高', '軽い'][i] + '</button>'; }).join('')) +
+      '</div><div class="menu"><button class="btn gray" data-a="back">もどる</button></div>');
+    s.querySelectorAll('[data-q]').forEach(function (b) { b.onclick = function () { save.quality = b.dataset.q; store(); KS.audio.sfx('select'); ui.rules(back); }; });
+    s.querySelectorAll('.chip[data-k]').forEach(function (b) {
       b.onclick = function () { var v = b.dataset.v; r[b.dataset.k] = v === 'true' ? true : v === 'false' ? false : isNaN(+v) ? v : +v; store(); KS.audio.sfx('select'); ui.rules(back); };
     });
-    s.querySelector('.btn').onclick = back;
+    s.querySelector('.btn').onclick = function () { back(); };
   };
 
   // 服（特徴/学ラン）と色ちがい
@@ -69,8 +74,9 @@
   function outfitRow(x, i) {
     var L = KS.chars[x.char].look || {}, o = x.gakuran && !L.noGakuran, col = x.color || 0;
     var dots = [0, 1, 2, 3].map(function (k) {
-      var lk = KS.resolveLook(KS.chars[x.char], k, o), c = '#' + ('00000' + lk.top.toString(16)).slice(-6);
-      return '<button class="cdot' + (k === col ? ' on' : '') + '" data-col="' + k + '" style="background:' + c + '"></button>';
+      var lk = KS.resolveLook(KS.chars[x.char], k, o), hx = function (n) { return '#' + ('00000' + n.toString(16)).slice(-6); };
+      // 上着の色と小物（エプロン・ネクタイなど）の色を半分ずつ
+      return '<button class="cdot' + (k === col ? ' on' : '') + '" data-col="' + k + '" style="background:linear-gradient(135deg,' + hx(lk.top) + ' 50%,' + hx(lk.outfit === 'gakuran' ? lk.acc : (lk.acc !== 0x2b59c3 ? lk.acc : lk.bottom)) + ' 50%)"></button>';
     }).join('');
     return '<div class="ofit"><button data-of="0" class="' + (o ? '' : 'on') + '">特徴</button>' +
       (L.noGakuran ? '' : '<button data-of="1" class="' + (o ? 'on' : '') + '">' + (L.outfit === 'gakuran' ? '短ラン' : '学ラン') + '</button>') + '</div><div class="cdots">' + dots + '</div>';
@@ -163,13 +169,14 @@
       '<b>スマッシュの出し方（3通り）</b>　①スティックをはじくのと同時にA　②Aを押しっぱなし（PC：J長押し／スマホ：Aボタン長押し）。方向を入れながらで上・下スマッシュ、その場なら横スマッシュ　③スマッシュボタン（PC：I／パッド：右スティック／スマホ：スマッシュボタン）＋方向<br>' +
       'ためている間は体が光ってふるえ、足もとにゲージが出ます。約1秒で最大、はなすと発射（最大で1.4倍）<br>' +
       '<b>超必殺技</b>　攻撃を当てる・受けるとゲージがたまり、まんタンで体が光ります。B＋ガード（スマホ：光る超必殺ボタン／パッド：RB＋B）で発動。ルールで「なし」にもできます' +
-      '</div><div class="menu"><button class="btn gray">もどる</button></div>');
-    s.querySelector('button').onclick = ui.title;
+      '</div><div class="menu"><button class="btn gray" data-a="back">もどる</button></div>');
+    s.querySelector('[data-a=back]').onclick = function () { ui.title(); };
   };
 
   // ---- 試合 ----
   ui.startMatch = function (opts) {
     ui.lastOpts = opts;
+    if (KS.Title) KS.Title.stop();
     if (Q.get('meter') === 'full') opts.players.forEach(function (p) { p.meter = 100; }); // 確認用：はじめからゲージまんタン
     hideScreens();
     game = new KS.Game(opts);
@@ -307,13 +314,14 @@
   }
   function navPress() {
     if (!navCur || !document.body.contains(navCur)) return navMove(0, 0);
-    var b = navCur, sig = b.dataset.id || b.dataset.a || b.dataset.of || b.dataset.col || b.textContent;
+    function sigOf(x) { return (x.dataset.k || '') + (x.dataset.v || '') + (x.dataset.q || '') + (x.dataset.id || x.dataset.a || x.dataset.go || x.dataset.of || x.dataset.col || x.dataset.lv || x.textContent); }
+    var b = navCur, sig = sigOf(b);
     b.click();
     // 押したあと画面が描き直されても同じボタンにフォーカスを残す
-    var same = navItems().filter(function (x) { return (x.dataset.id || x.dataset.a || x.dataset.of || x.dataset.col || x.textContent) === sig; });
+    var same = navItems().filter(function (x) { return sigOf(x) === sig; });
     navCur = same[0] || null; if (navCur) navCur.classList.add('kfocus');
   }
-  KS.menuNav = { move: navMove, press: navPress, back: function () { var b = screens.querySelector('[data-a=back]'); if (b) b.click(); } };
+  KS.menuNav = { move: navMove, press: navPress, focus: function (el) { navItems().forEach(function (b) { b.classList.remove('kfocus'); }); navCur = el; if (el) el.classList.add('kfocus'); }, back: function () { var b = screens.querySelector('[data-a=back]'); if (b) b.click(); } };
   window.addEventListener('keydown', function (e) {
     if (screens.classList.contains('hidden') || !screens.innerHTML) return;
     if (KS.menuKey && KS.menuKey(e)) return;
@@ -349,6 +357,7 @@
     // rAF の時刻は古いことがあるので performance.now を使う（マイナスにしない）
     var now = performance.now(), dt = Math.max(0, Math.min(100, now - last)); last = now;
     padMenu();
+    if (!game && KS.titleTick) KS.titleTick(dt);
     if (game) {
       var pads = navigator.getGamepads ? navigator.getGamepads() : [];
       var st = pads && pads[0] && pads[0].buttons[9] && pads[0].buttons[9].pressed;

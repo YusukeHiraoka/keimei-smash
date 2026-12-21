@@ -52,6 +52,13 @@ KS.CONFIG = {
     // 試合中に空から降ってくるアイテムと出やすさ（ルールで「アイテムあり」のとき、rules.itemRate フレームごと）
     spawn: { bento: 2, meatball: 3, chalk: 3, plate: 3, star: 1 },
   },
+  // ---- 飛び道具の見た目 ----
+  projLook: {
+    scale: 1.3,     // 見た目の大きさ（当たり判定は変わらない）
+    outline: 1.18,  // 縁取りの太さ
+    burst: { satake: 0xff7043, endo: 0x4fc3ff, yuta: 0xb388ff, kano: 0xff3b3b, yusuke: 0xffd54a, fujita: 0xff8a00, miyazato: 0xff2d2d,
+      komiya: 0x66ff7a, okada: 0xbdbdbd, hoshino: 0xfff27a, hirashima: 0xffeb3b, miyata: 0xffffff, mukai: 0xff80ab },
+  },
   // ---- 超必殺技 ----
   super: {
     gainDeal: 0.9,     // 与えたダメージ1％あたりのゲージ増加（100でまんタン）

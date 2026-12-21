@@ -112,7 +112,7 @@
     v.body.rotation.y = f.facing > 0 ? -0.5 : Math.PI + 0.5;
     // 影：真下の床
     var gy = groundBelow(g.stage, f.x, f.y);
-    v.shadow.position.set(f.x, gy + 0.02, 0); v.shadow.visible = gy > -50;
+    v.shadow.position.set(f.x, gy + 0.02, 0); v.shadow.visible = gy > -50 && (!v.noBlob || f.y - gy > 0.3); // 高画質では立っているときは本物の影
     var sc = Math.max(0.3, 1 - (f.y - gy) * 0.08) * sz; v.shadow.scale.set(sc, sc, sc);
 
     // ポーズ
@@ -175,7 +175,14 @@
     v.hideOnProp.forEach(function (o) { o.visible = !holding; });
     // ×マークなど頭の上
     v.tag.position.set(0, v.headBase + v.hs * 0.75 + 0.2, 0.2);
-    v.tag.visible = (!f.buffs.invis || !f.cpu) && !f.winPose && !g.cutin;
+    v.tag.visible = (!f.buffs.invis || !f.cpu) && !f.winPose && !g.cutin && !rend.hideTags;
+    // シルエット（タイトルの登場演出）
+    if (!!f.silhouette !== !!v.sil) {
+      v.sil = !!f.silhouette; var black = v.silMat || (v.silMat = new THREE.MeshBasicMaterial({ color: 0x0a0a14 }));
+      v.body.traverse(function (o) { if (!o.isMesh) return; if (v.sil) { o.userData.m0 = o.material; o.material = black; } else if (o.userData.m0) o.material = o.userData.m0; });
+      if (v.headGroup) v.headGroup.traverse(function (o) { if (!o.isMesh && !o.isSprite) return; if (v.sil) { o.userData.m0 = o.material; o.material = o.isSprite ? new THREE.SpriteMaterial({ color: 0x0a0a14 }) : black; } else if (o.userData.m0) o.material = o.userData.m0; });
+    }
+    if (f.silhouette) v.head.material.color.setRGB(0.04, 0.04, 0.08);
     if (f.mark !== v.lastMark) v.lastMark = f.mark;
     // ×マーク・予告線・彗星の光
     if (f.buffs.mark && !v.markSp) { v.markSp = KS.PROJ_BUILD.label('×', '#ff2020', 0.9, 0.45); v.markSp.position.set(0.55, v.headBase + 0.3, 0.6); v.root.add(v.markSp); }
@@ -226,6 +233,7 @@
     return s || ZERO;
   }
 
+  KS.groundBelow = groundBelow;
   function groundBelow(stage, x, y) {
     var best = -99;
     stage.solids.concat(stage.plats).forEach(function (p) { if (x >= p.x1 && x <= p.x2 && p.y <= y + 0.05 && p.y > best) best = p.y; });

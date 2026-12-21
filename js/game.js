@@ -67,7 +67,7 @@
     var dmg = h.d * cmul;
     var lag = Math.min(C.kb.hitlagMax, Math.round(C.kb.hitlagBase + dmg * C.kb.hitlagPerDmg));
     if (res === 'counter') return;
-    a.hitlag = lag; t.hitlag = lag;
+    if (h.rh) { t.hitlag = Math.min(lag, 2); } else { a.hitlag = lag; t.hitlag = lag; } // 連続ヒットは攻撃側を止めない（止まり続けて技が終わらなくなる）
     // 超必殺の連続ヒット：相手をその場に捕まえておく（最後の一撃までまとめて当たるように）
     if (res === 'hit' && h.fin) t.noHitFrom = { by: a, until: this.frame + 60 }; // 吹っ飛んだ後は同じ超必殺の弾に当たらない
     if (res === 'hit' && h.lock) { t.vx = 0; t.vy = 0; t.kbv = 0; t.x = a.x + a.facing * (h.lx || 1.1); t.y = a.y; if (a.plat) t.x = Math.max(a.plat.x1 + 0.3, Math.min(a.plat.x2 - 0.3, t.x)); t.stun = Math.max(t.stun, 26); }
@@ -207,7 +207,7 @@
         if (res === 'hit') { f.lastHitBy = p.owner; p.owner.dealt += f.pct - before; if (p.owner.onDealHit) p.owner.onDealHit(f, d, res); }
         f.hitlag = Math.max(f.hitlag, 4);
         if (res === 'hit' && p.owner.addMeter) { p.owner.addMeter(d.d * p.mul * C.super.gainDeal); f.addMeter(d.d * p.mul * C.super.gainTake); }
-        if (res !== 'counter') this.emit(res === 'hit' ? 'hit' : res, f, { x: p.x, y: p.y, d: d.d * p.mul, kb: f.kbv || 0, fx: d.fx, by: p.owner });
+        if (res !== 'counter') this.emit(res === 'hit' ? 'hit' : res, f, { x: p.x, y: p.y, d: d.d * p.mul, kb: f.kbv || 0, fx: d.fx, by: p.owner, proj: 1 });
         p.hits++;
         if (!d.pierce || (d.maxHits && p.hits >= d.maxHits)) { this.kill(i); break; }
       }

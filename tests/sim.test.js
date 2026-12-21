@@ -4,7 +4,7 @@ var root = path.join(__dirname, '..');
 var html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 globalThis.KS = undefined;
 // index.html に並んでいる js のうち、描画・画面以外を順に読む
-var skip = /render|model|props|outfits|ui\.js|audio|three/;
+var skip = /render|model|props|outfits|gfx|ui\.js|audio|three/;
 html.replace(/<script src="([^"?]+)/g, function (_, src) {
   if (skip.test(src)) return;
   vm.runInThisContext(fs.readFileSync(path.join(root, src), 'utf8'), { filename: src });
@@ -18,6 +18,7 @@ function runMatch(chars, stage, frames, lv, seed) {
     g.step(ais.map(function (a, k) { return a.poll(g.fighters[k], g); }));
     g.events.length = 0;
     g.fighters.forEach(function (f) { assert(isFinite(f.x) && isFinite(f.y) && isFinite(f.pct), f.id + ' の座標がおかしい (' + f.state + ')'); });
+    g.fighters.forEach(function (f) { f._same = f.state === 'attack' && f.mf === f._lastMf ? (f._same || 0) + 1 : 0; f._lastMf = f.mf; assert(f._same < 300, f.id + ' が ' + f.moveName + ' のまま止まっている'); });
   }
   return g;
 }

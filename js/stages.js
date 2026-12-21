@@ -32,7 +32,8 @@ KS.defineStage({
   blast: { l: -19, r: 19, t: 15, b: -10 },
   spawns: [[-4.5, 0], [4.5, 0], [-1.5, 0], [1.5, 0]], respawnY: 7,
   cam: { l: -15, r: 15, t: 12, b: -7 },
-  sky: [0x2b5876, 0xf6a96b], ground: 0x8d939c, groundTop: 0xc9ced6, plat: 0xd0d6de,
+  sky: [0x2b5876, 0xf6a96b], ground: 0x8d939c, groundTop: 0xc9ced6, plat: 0xd0d6de, groundTex: 'concrete', topTex: 'concrete', platTex: 'concrete',
+  light: { sun: 0xffe0c0, sunI: 0.85, dir: [10, 12, 8] },
   view: rooftopView,
 });
 KS.defineStage({
@@ -41,7 +42,8 @@ KS.defineStage({
   blast: { l: -19, r: 19, t: 15, b: -10 },
   spawns: [[-4.5, 0], [4.5, 0], [-1.5, 0], [1.5, 0]], respawnY: 6,
   cam: { l: -15, r: 15, t: 12, b: -7 },
-  sky: [0x0d1b3d, 0x5a3f8c], fog: 0x2a2350, ground: 0x6b6f80, groundTop: 0xa7abc0,
+  sky: [0x0d1b3d, 0x5a3f8c], fog: 0x2a2350, ground: 0x6b6f80, groundTop: 0xa7abc0, groundTex: 'concrete', topTex: 'concrete',
+  light: { sun: 0xb8c4ff, sunI: 0.6, amb: 0.6, sky: 0x9aa8ff, dir: [-6, 14, 10] },
   view: function (g, st) { rooftopView(g, st, true); },
 });
 function rooftopView(g, st, night) {
@@ -49,13 +51,15 @@ function rooftopView(g, st, night) {
   // フェンス・給水塔・街
   for (var x = -8; x <= 8; x += 1) V.box(0.06, 1.2, 0.06, 0x9aa3ad, x, 0.6, -2.6, g);
   V.box(16, 0.06, 0.06, 0x9aa3ad, 0, 1.2, -2.6, g); V.box(16, 0.06, 0.06, 0x9aa3ad, 0, 0.6, -2.6, g);
-  V.cyl(1.2, 2, 0x7d8894, -11, 3, -8, g, 10); V.box(0.2, 2, 0.2, 0x555, -11.6, 1, -8, g); V.box(0.2, 2, 0.2, 0x555, -10.4, 1, -8, g);
+  var mid = KS.layer(g, 0.35), far = KS.layer(g, 0.8);
+  V.cyl(1.2, 2, 0x7d8894, -11, 3, -8, mid, 10); V.box(0.2, 2, 0.2, 0x555, -11.6, 1, -8, mid); V.box(0.2, 2, 0.2, 0x555, -10.4, 1, -8, mid);
+  V.box(2.4, 1.2, 1.6, 0x8a929c, 11, 0.6, -7, mid); V.box(0.8, 0.8, 0.8, 0x6d757e, 10, 1.6, -7, mid); // 室外機
   var seed = 7;
   function rnd() { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; }
   for (var i = 0; i < 26; i++) {
     var h = 4 + rnd() * 14, w = 3 + rnd() * 4, bx = -60 + i * 4.8;
-    V.box(w, h, 3, night ? 0x1b1f3a : 0x6c7a91, bx, -8 + h / 2, -30 - rnd() * 20, g);
-    if (night) for (var k = 0; k < 6; k++) V.box(0.4, 0.4, 0.1, 0xffe9a3, bx - w / 3 + rnd() * w * 0.6, -6 + rnd() * h, -28.4, g);
+    V.box(w, h, 3, night ? 0x1b1f3a : 0x6c7a91, bx, -8 + h / 2, -30 - rnd() * 20, far);
+    if (night) for (var k = 0; k < 6; k++) V.box(0.4, 0.4, 0.1, 0xffe9a3, bx - w / 3 + rnd() * w * 0.6, -6 + rnd() * h, -28.4, far);
   }
   V.text('啓明', night ? '#ffe14d' : '#ffffff', null, 4, 2, 0, -1.8, 3.02, g);
 }
@@ -68,7 +72,8 @@ KS.defineStage({
   blast: { l: -20, r: 20, t: 15, b: -10 },
   spawns: [[-5, 0], [5, 0], [-2.5, 0], [2.5, 0]], respawnY: 6.5,
   cam: { l: -16, r: 16, t: 12, b: -7 },
-  sky: [0xd9e6f2, 0xf3efe6], fog: 0xf3efe6, ground: 0x8b6a4a, groundTop: 0xb48a5c, plat: 0x9c7b52,
+  sky: [0xd9e6f2, 0xf3efe6], fog: 0xf3efe6, ground: 0x8b6a4a, groundTop: 0xb48a5c, plat: 0x9c7b52, groundTex: 'wood', topTex: 'wood', platTex: 'wood',
+  light: { indoor: true, sunI: 0.55, amb: 0.7 },
   teacher: { every: [480, 780], warn: 50, look: 70, stun: 25 }, // 宮田先生：何フレームごとに振り向くか・予告・見ている長さ・ひるみ
   init: function (s) { s.tT = 400; s.tPhase = 'board'; },
   update: function (g) {
@@ -91,7 +96,23 @@ KS.defineStage({
     V.box(14, 4.2, 0.2, 0x1f4d3a, 0, 5.2, -5.6, g); V.box(14.6, 4.8, 0.15, 0x8b5a2b, 0, 5.2, -5.7, g); // 黒板
     V.text('静かに！', '#ffffff', null, 5, 2.5, -3.5, 5.8, -5.45, g);
     V.box(16, 0.3, 4, 0x8b6a4a, 0, -0.1, -4, g);
-    for (var i = -1; i <= 1; i += 2) { V.box(3, 4, 0.2, 0xbfe3ff, i * 12, 6, -5.7, g); V.box(0.1, 4, 0.25, 0xffffff, i * 12, 6, -5.65, g); } // 窓
+    for (var i = -1; i <= 1; i += 2) {
+      V.box(3, 4, 0.2, 0xbfe3ff, i * 12, 6, -5.7, g); V.box(0.1, 4, 0.25, 0xffffff, i * 12, 6, -5.65, g); // 窓
+      [-1, 1].forEach(function (sd) { var c = V.box(1.1, 4.6, 0.12, 0xe9e2c6, i * 12 + sd * 2.0, 6, -5.45, g); c.scale.x = 1; }); // カーテン
+      for (var k = 0; k < 6; k++) V.box(0.06, 4.6, 0.16, 0xd8cfae, i * 12 + (k < 3 ? -2.4 + k * 0.4 : 1.6 + (k - 3) * 0.4), 6, -5.38, g);
+    }
+    // 時計
+    var clock = V.cyl(0.7, 0.12, 0xffffff, 0, 8.6, -5.6, g, 24); clock.rotation.x = Math.PI / 2;
+    var rim = new T.Mesh(new T.TorusGeometry(0.7, 0.07, 6, 24), KS.mat(0x333333)); rim.position.set(0, 8.6, -5.5); g.add(rim);
+    var hh = V.box(0.06, 0.4, 0.03, 0x111111, 0, 8.75, -5.48, g); hh.rotation.z = 0.9; var mh = V.box(0.04, 0.55, 0.03, 0x111111, 0.1, 8.85, -5.47, g); mh.rotation.z = -0.4;
+    // 掲示物
+    [[-9, 7.6, '#ffe0e0', '時間割'], [-7.6, 7.8, '#e0f0ff', 'お知らせ'], [7.6, 7.7, '#fff6c8', '模試日程'], [9.1, 7.5, '#e4ffe0', '目標']].forEach(function (n, k) {
+      var p = V.text(n[3], '#333333', n[2], 1.2, 1.5, n[0], n[1], -5.6, g); p.rotation.z = (k % 2 ? 0.05 : -0.04);
+      V.box(0.12, 0.12, 0.04, 0xd81b1b, n[0], n[1] + 0.68, -5.55, g);
+    });
+    // 後ろのロッカー（奥のレイヤー）
+    var back = KS.layer(g, 0.15);
+    for (var lx = -16; lx <= 16; lx += 1.6) { V.box(1.5, 2.2, 0.6, 0x9aa7b4, lx, 1.1, -5.4, back); V.box(0.3, 0.08, 0.05, 0x55606b, lx + 0.4, 1.5, -5.08, back); }
     // 机（足場の下に脚）
     st.plats.forEach(function (p) { if (p.y < 2) { V.box(0.12, p.y, 0.12, 0x555, p.x1 + 0.2, p.y / 2, 0.6, g); V.box(0.12, p.y, 0.12, 0x555, p.x2 - 0.2, p.y / 2, 0.6, g); } });
     // 宮田先生（ふだんは黒板のほう＝背中、振り向くと顔）
@@ -115,7 +136,8 @@ KS.defineStage({
   blast: { l: -19, r: 19, t: 15, b: -10 },
   spawns: [[-4.5, 0], [4.5, 0], [-1.5, 0], [1.5, 0]], respawnY: 7,
   cam: { l: -15, r: 15, t: 12, b: -7 },
-  sky: [0x6b2d1f, 0xf0c27b], fog: 0xd9a066, ground: 0x6b3f1d, groundTop: 0xc9a06b, plat: 0x555a63,
+  sky: [0x6b2d1f, 0xf0c27b], fog: 0xd9a066, ground: 0x6b3f1d, groundTop: 0xc9a06b, plat: 0x555a63, groundTex: 'wood', topTex: 'wood',
+  light: { indoor: true, sun: 0xfff0d8, sunI: 0.6, amb: 0.65, groundC: 0x6b3f1d },
   plates: { every: 300, sushi: 0.6 }, // 何フレームごとに皿が来るか・寿司（回復）の割合（残りは投げ皿）
   init: function (s) { s.pT = 120; },
   update: function (g) {
@@ -136,6 +158,20 @@ KS.defineStage({
     for (var x = lane.x1; x < lane.x2; x += 0.6) V.box(0.25, 0.04, 1.5, 0x9aa3ad, x, lane.y + 0.01, 0, belt);
     V.box(0.3, lane.y, 0.3, 0x3d4148, -5, lane.y / 2, 0, g); V.box(0.3, lane.y, 0.3, 0x3d4148, 5, lane.y / 2, 0, g);
     V.box(17, 1.2, 1, 0xc9a06b, 0, -0.6, 2.6, g);
+    // のれん
+    for (var n = 0; n < 4; n++) { V.text('すし'.charAt(n % 2) || '', '#ffffff', '#1f2a44', 1.1, 2.0, -12.6 + n * 1.2, 7.6, -6.6, g); }
+    [-1, 1].forEach(function (sd) { for (var k = 0; k < 3; k++) V.text(['み', 'さ', 'き'][k], '#ffffff', '#8b1c1c', 1.0, 1.8, sd * 11.5 + (k - 1) * 1.05, 7.7, -6.6, g); });
+    // 湯のみ・タッチパネル（席ごと）
+    for (var sx = -7; sx <= 7; sx += 3.5) {
+      var cup = V.cyl(0.18, 0.36, 0x6b8f6b, sx + 0.5, 0.18, 2.4, g, 12); V.cyl(0.14, 0.02, 0x7a5a2a, sx + 0.5, 0.36, 2.4, g, 12);
+      var pnl = V.box(0.9, 0.6, 0.06, 0x1a1a1a, sx - 0.4, 0.55, 2.2, g); pnl.rotation.x = -0.4;
+      var scr = V.text('ご注文', '#ffffff', '#2a6cd8', 0.8, 0.5, sx - 0.4, 0.56, 2.24, g); scr.rotation.x = -0.4;
+      V.box(0.08, 0.35, 0.08, 0x333333, sx - 0.4, 0.2, 2.1, g);
+    }
+    // 奥の調理場（奥のレイヤー）
+    var back = KS.layer(g, 0.2);
+    V.box(30, 2.4, 1, 0xd9d2c3, 0, 1.2, -6.2, back);
+    for (var b2 = -12; b2 <= 12; b2 += 3) V.cyl(0.3, 0.8, 0xe9e2d0, b2, 2.8, -6.2, back, 10);
   },
   animate: function (g, game) {
     var b = g.userData.belt, lane = game.stage.plats[0];
@@ -150,7 +186,8 @@ KS.defineStage({
   blast: { l: -21, r: 21, t: 16, b: -10 },
   spawns: [[-5, 0], [5, 0], [-1.5, 0], [1.5, 0]], respawnY: 7,
   cam: { l: -17, r: 17, t: 13, b: -7 },
-  sky: [0x3a3f52, 0x7d6b55], fog: 0x6b5f50, ground: 0x7a5530, groundTop: 0xd7a96b, plat: 0xffffff,
+  sky: [0x3a3f52, 0x7d6b55], fog: 0x6b5f50, ground: 0x7a5530, groundTop: 0xd7a96b, plat: 0xffffff, groundTex: 'wood', topTex: 'wood',
+  light: { indoor: true, sunI: 0.5, amb: 0.75 },
   view: function (g, st) {
     var V = SV();
     V.box(50, 18, 0.4, 0xd9cdb8, 0, 6, -9, g);
