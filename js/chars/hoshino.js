@@ -4,7 +4,8 @@
   KS.defineChar({
     id: 'hoshino', name: '星野', face: 'assets/faces/hoshino.webp', title: '大食いの天文学部',
     stats: { weight: 122, walk: 0.065, dash: 0.125, jump: 0.28 },
-    look: { shirt: 0x1a2a5a, pants: 0x2b2b2b, belly: 1.3, acc: ['stars'] },
+    look: { outfit: 'hoodie', belly: 1.3, extras: ['stars'],
+      colors: [{ top: 0x1a2a5a, bottom: 0x2b2b2b }, { top: 0x4a2a6a, bottom: 0x222222 }, { top: 0x111318, bottom: 0x2b2b2b }, { top: 0x1f5a5a, bottom: 0x1f2a2a }] },
     lines: { select: 'いただきます！', win: 'ごちそうさまでした！' },
     // 特性：食べるたびに大きく・重く・遅くなる（復活でもとに戻る）
     grow: { size: 0.08, max: 1.6, weight: 8, speed: 0.96 },

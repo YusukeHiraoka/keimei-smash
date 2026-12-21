@@ -8,7 +8,7 @@
     this.game = game; this.slot = slot; this.id = charId;
     this.def = KS.chars[charId];
     this.st = Object.assign({}, this.def.stats);
-    this.cpu = opts.cpu || 0; this.team = slot;
+    this.cpu = opts.cpu || 0; this.team = slot; this.color = opts.color || 0; this.gakuran = !!opts.gakuran; this.meter = opts.meter || 0;
     this.stocks = game.rules.mode === 'stock' ? game.rules.stocks : Infinity;
     this.score = 0; this.dealt = 0; this.kos = 0; this.falls = 0; this.lastHitBy = null;
     this.size = this.st.size;
@@ -66,7 +66,7 @@
   };
 
   // 入力バッファ：動けない間に押したボタンを少しの間おぼえておき、動けるようになったら出す
-  var PKEYS = ['aP', 'bP', 'jumpP', 'grabP', 'smashP', 'shieldP'];
+  var PKEYS = ['aP', 'bP', 'jumpP', 'grabP', 'smashP', 'shieldP', 'spP'];
   P.buffer = function (inp) {
     var ready = this.canAct() || this.state === 'shield' || this.state === 'ledge' || (this.state === 'attack' && this.move && this.move.next);
     var pressed = PKEYS.some(function (k) { return inp[k]; });
@@ -148,6 +148,7 @@
     this.vx = approach(this.vx, 0, this.st.friction);
     this.shieldHp -= S.drain;
     if (this.shieldHp <= 0) { this.shieldBreak(); return; }
+    if ((inp.bP || inp.spP) && this.canSuper()) { this.startMove('super'); return; } // ガード＋B＝超必殺
     if (inp.jumpP) { this.setState('jumpsquat'); return; }
     if (inp.aP || inp.grabP) { this.startMove(this.def.moves.grab ? 'grab' : 'jab'); return; }
     if (inp.flickX || (dir && this.dirPressed)) { this.startRoll(dir || inp.flickX); return; }
@@ -373,6 +374,8 @@
     var M = this.def.moves, up = inp.y > 0.5 && inp.y > Math.abs(inp.x), down = inp.y < -0.5 && -inp.y > Math.abs(inp.x);
     var side = !up && !down && dir !== 0;
     var flick = inp.flickRecent; // 直前にはじいた向き {x,y}
+    if ((inp.spP || (inp.bP && inp.shield)) && this.canSuper()) return 'super';
+    if (inp.spP) return null;
     if (inp.bP) {
       if (up) return 'ub'; if (down) return 'db';
       if (side) { this.facing = dir; return 'sb'; }
@@ -405,7 +408,7 @@
   };
 
   P.tryAttack = function (inp, dir, ground) {
-    if (!(inp.aP || inp.bP || inp.grabP || inp.smashP)) return false;
+    if (!(inp.aP || inp.bP || inp.grabP || inp.smashP || inp.spP)) return false;
     var name = this.pickMove(inp, dir, ground);
     if (name === 'dashgrab' && !this.def.moves.dashgrab) name = 'grab';
     if (!name || !this.def.moves[name]) name = ground && (inp.aP || inp.smashP) ? 'jab' : null;
@@ -415,12 +418,16 @@
     if (mv.once && this.usedOnce && this.usedOnce[name]) return false; // 空中で1回だけ（上必殺など）
     if (mv.cool && this.cool && this.cool[name] > this.game.frame) return false;
     this.startMove(name);
+    // A長押しでスマッシュ：地上の弱・強攻撃はAを押し続けるとスマッシュのために変わる
+    this.holdA = ground && inp.aP && !inp.smashP && SMASH_FROM[name];
     return true;
   };
+  var SMASH_FROM = { jab: 1, ftilt: 1, utilt: 1, dtilt: 1 };
 
   P.startMove = function (name) {
     var mv = this.def.moves[name];
     this.move = mv; this.moveName = name; this.mf = 0; this.hitRec = []; this.charge = 0; this.chargeHold = true;
+    if (mv.super) { this.meter = 0; this.inv = Math.max(this.inv, mv.len); this.game.startCutin(this, mv); if (mv.voiceStart) this.game.emit('voice', this, mv.voiceStart); }
     this.setState('attack');
     if (mv.once && !this.grounded) { this.usedOnce = this.usedOnce || {}; this.usedOnce[name] = true; }
     if (mv.cool) { this.cool = this.cool || {}; this.cool[name] = this.game.frame + mv.cool; }
@@ -431,9 +438,22 @@
   // 今のワザを1フレーム進める（ため・イベント・終了）
   P.runMove = function (inp) {
     var mv = this.move;
+    if (this.holdA) {
+      if (!inp.a) this.holdA = false;
+      else if (this.mf >= C.holdSmash && this.hitRec.length === 0) {
+        var sm = inp.y > 0.5 ? 'usmash' : inp.y < -0.5 ? 'dsmash' : 'fsmash';
+        if (Math.abs(inp.x) > 0.3 && sm === 'fsmash') this.facing = Math.sign(inp.x);
+        this.holdA = false;
+        if (this.def.moves[sm]) { this.startMove(sm); this.mf = this.move.charge ? this.move.charge.at : 0; mv = this.move; }
+      }
+    }
     if (mv.charge && this.mf === mv.charge.at && this.chargeHold) {
       var held = mv.charge.btn === 'b' ? inp.b : (inp.a || inp.smash);
-      if (held && this.charge < (mv.charge.max || C.kb.smashChargeMax)) { this.charge++; this.charging = true; this.groundOrAirFric(); return; }
+      if (held && this.charge < (mv.charge.max || C.kb.smashChargeMax)) {
+        if (++this.charge === 1) this.game.emit('charge', this);
+        this.charging = true; this.groundOrAirFric(); return;
+      }
+      if (this.charging) this.game.emit('chargeEnd', this);
       this.chargeHold = false; this.charging = false;
     }
     this.mf++;
@@ -461,8 +481,15 @@
     if (this.state === 'attack') this.setState(this.grounded ? 'idle' : 'air');
   };
 
+  P.addMeter = function (n) {
+    if (this.game.rules.supers === false || (this.move && this.move.super)) return;
+    var was = this.meter; this.meter = Math.min(100, this.meter + n);
+    if (was < 100 && this.meter >= 100) this.game.emit('meterFull', this);
+  };
+  P.canSuper = function () { return this.meter >= 100 && this.game.rules.supers !== false && this.def.moves.super; };
   P.chargeMul = function () {
     var mv = this.move; if (mv && mv.counterHit) return this.counterMul || 1;
+    if (mv && mv.super) return C.super.power;
     if (!mv || !mv.charge) return 1;
     var max = mv.charge.max || C.kb.smashChargeMax, mul = mv.charge.mult || C.kb.smashChargeMult;
     return 1 + (mul - 1) * this.charge / max;
@@ -610,7 +637,8 @@
     this.lvx = Math.cos(ang) * v * dirSign; this.lvy = Math.sin(ang) * v;
     this.vx = 0; this.vy = 0;
     if (this.lvy > 0.05) { this.grounded = false; this.plat = null; }
-    this.move = null; this.charging = false; this.fastfall = false; this.helpless = false; this.vehicle = null;
+    if (this.charging) this.game.emit('chargeEnd', this);
+    this.move = null; this.charging = false; this.fastfall = false; this.helpless = false; this.vehicle = null; this.holdA = false;
     this.stun = Math.max(4, Math.round(kb * C.kb.stun * (h.hs || 1)));
     this.setState('hitstun'); this.kbv = kb;
     if (this.grabbedBy) this.releaseGrab();

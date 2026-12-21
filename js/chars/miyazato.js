@@ -5,7 +5,8 @@
   KS.defineChar({
     id: 'miyazato', name: '宮里', face: 'assets/faces/miyazato.webp', title: '中華街モード',
     stats: { weight: 100 },
-    look: { shirt: 0xc4161c, pants: 0x111111, acc: ['china'] },
+    look: { outfit: 'china',
+      colors: [{ top: 0xc4161c, bottom: 0x111111 }, { top: 0x1f4fa8, bottom: 0x111111 }, { top: 0x111111, bottom: 0x111111 }, { top: 0xf2f2f2, bottom: 0x2a2a2a }] },
     lines: { select: '中華街で待ってる！', win: '小籠包、熱いうちにどうぞ。' },
     moves: {
       ftilt: M('ftilt', { prop: 'spoon', pose: 'punch' }),

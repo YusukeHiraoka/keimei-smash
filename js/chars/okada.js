@@ -4,7 +4,8 @@
   KS.defineChar({
     id: 'okada', name: '岡田', face: 'assets/faces/okada.webp', title: '存在感ゼロ',
     stats: { weight: 86, dash: 0.16, air: 0.095, walk: 0.08 },
-    look: { shirt: 0x2b2d3a, pants: 0x1c1d24, acc: ['hood'] },
+    look: { outfit: 'hoodie', hunch: 0.28, gakuranKeep: [],
+      colors: [{ top: 0x1c1d24, bottom: 0x2a2b33 }, { top: 0x3a3a40, bottom: 0x1c1c1c }, { top: 0x4a4f3a, bottom: 0x2a2a22 }, { top: 0x1f2540, bottom: 0x15182a }] },
     lines: { select: '……よろしく。', win: '……あ、勝った。' },
     moves: {
       // B：小声ビーム（細くて見えにくい）

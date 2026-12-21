@@ -15,7 +15,7 @@ KS.H = H;
 KS.defineChar({
   id: '_base', name: '仮キャラ', face: 'assets/faces/yusuke.webp',
   stats: {},
-  look: { shirt: 0xeeeeee, pants: 0x2c3e50 },
+  look: { outfit: 'shirt' },
   lines: { select: 'よろしく！', win: 'まだまだ！' },
   moves: {
     // 弱（3段）

@@ -6,7 +6,8 @@
   KS.defineChar({
     id: 'yusuke', name: 'ゆうすけ', face: 'assets/faces/yusuke.webp', title: '集団授業の塾講師',
     stats: {},
-    look: { shirt: 0xf3f3f3, pants: 0x22293a, acc: ['tie'], accColor: 0x2b59c3 },
+    look: { outfit: 'shirt', sleeve: 'rolled', extras: ['tie', 'nametag'], gakuranKeep: ['nametag'],
+      colors: [{ top: 0xffffff, bottom: 0x2b3142, acc: 0x2b59c3 }, { top: 0xd6e6ff, bottom: 0x3a3a3a, acc: 0xc4161c }, { top: 0xfff3d6, bottom: 0x1f2a44, acc: 0x2e7d32 }, { top: 0xf0e6ff, bottom: 0x4a3a2a, acc: 0x6a1b9a }] },
     lines: { select: '授業を始めます！', win: 'はい、ここテストに出ます。' },
     moves: {
       ftilt: M('ftilt', { prop: 'pointer', pose: 'punch', hb: [H(6, 8, 1.3, 1.0, 0.35, 7, 35, 6, 9)] }),

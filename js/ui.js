@@ -56,12 +56,25 @@
       row('ストック', chips('stocks', [1, 2, 3, 4, 5])) +
       row('時間（分）', chips('time', [60, 120, 180, 300], ['1', '2', '3', '5'])) +
       row('アイテム', chips('items', [true, false], ['あり', 'なし'])) +
+      row('超必殺技', chips('supers', [true, false], ['あり', 'なし'])) +
       '</div><div class="menu"><button class="btn gray">もどる</button></div>');
     s.querySelectorAll('.chip').forEach(function (b) {
       b.onclick = function () { var v = b.dataset.v; r[b.dataset.k] = v === 'true' ? true : v === 'false' ? false : isNaN(+v) ? v : +v; store(); KS.audio.sfx('select'); ui.rules(back); };
     });
     s.querySelector('.btn').onclick = back;
   };
+
+  // 服（特徴/学ラン）と色ちがい
+  save.outfits = save.outfits || {};
+  function outfitRow(x, i) {
+    var L = KS.chars[x.char].look || {}, o = x.gakuran && !L.noGakuran, col = x.color || 0;
+    var dots = [0, 1, 2, 3].map(function (k) {
+      var lk = KS.resolveLook(KS.chars[x.char], k, o), c = '#' + ('00000' + lk.top.toString(16)).slice(-6);
+      return '<button class="cdot' + (k === col ? ' on' : '') + '" data-col="' + k + '" style="background:' + c + '"></button>';
+    }).join('');
+    return '<div class="ofit"><button data-of="0" class="' + (o ? '' : 'on') + '">特徴</button>' +
+      (L.noGakuran ? '' : '<button data-of="1" class="' + (o ? 'on' : '') + '">' + (L.outfit === 'gakuran' ? '短ラン' : '学ラン') + '</button>') + '</div><div class="cdots">' + dots + '</div>';
+  }
 
   // ---- キャラ選択 ----
   // slots: [{ char, cpu(0=人), lv }]
@@ -80,6 +93,7 @@
           '<div class="who">' + (x.cpu ? 'CPU' : (i + 1) + 'P') + '</div>' +
           (d ? '<img src="' + d.face + '"><div class="nm">' + d.name + '</div><div class="ttl">' + (d.title || '') + '</div>' : '<div class="nm empty">えらんでね</div>') +
           (x.say ? '<div class="say">' + x.say + '</div>' : '') +
+          (d ? outfitRow(x, i) : '') +
           (x.cpu ? '<div class="lv"><button data-lv="-1">−</button>Lv ' + x.lv + '<button data-lv="1">＋</button></div>' : '') +
           (x.cpu && slots.length > 2 ? '<button class="rm" data-rm="' + i + '">×</button>' : '') + '</div>';
       }).join('') + (slots.length < 4 ? '<button class="slot add">＋CPU</button>' : '');
@@ -93,6 +107,10 @@
           if (id !== 'random' && !unlocked(id)) { KS.audio.sfx('select'); return; }
           if (id === 'random') { var pool = KS.charOrder.filter(unlocked); id = pool[(Math.random() * pool.length) | 0]; }
           var x = slots[active]; x.char = id; x.say = KS.chars[id].lines.select;
+          var so = save.outfits[id] || {}; x.gakuran = !!so.gakuran; x.color = so.color || 0;
+          // 同じキャラが重なったら色を変える
+          while (slots.some(function (y) { return y !== x && y.char === id && (y.color || 0) === x.color && !!y.gakuran === x.gakuran; }) && x.color < 4) x.color++;
+          x.color %= 4;
           if (KS.chars[id].voiceSelect) KS.audio.voice(KS.chars[id].voiceSelect); else KS.audio.sfx('decide');
           var next = slots.findIndex(function (y) { return !y.char; }); if (next >= 0) active = next;
           render();
@@ -100,6 +118,9 @@
       });
       s.querySelectorAll('.slot[data-i]').forEach(function (el) { el.onclick = function (e) { if (e.target.closest('button')) return; active = +el.dataset.i; render(); }; });
       s.querySelectorAll('[data-lv]').forEach(function (b) { b.onclick = function () { var x = slots[+b.closest('.slot').dataset.i]; x.lv = Math.max(1, Math.min(9, x.lv + +b.dataset.lv)); render(); }; });
+      function setOutfit(b, f) { var x = slots[+b.closest('.slot').dataset.i]; f(x); save.outfits[x.char] = { gakuran: x.gakuran, color: x.color }; store(); KS.audio.sfx('select'); render(); }
+      s.querySelectorAll('[data-of]').forEach(function (b) { b.onclick = function () { setOutfit(b, function (x) { x.gakuran = b.dataset.of === '1'; }); }; });
+      s.querySelectorAll('[data-col]').forEach(function (b) { b.onclick = function () { setOutfit(b, function (x) { x.color = +b.dataset.col; }); }; });
       s.querySelectorAll('[data-rm]').forEach(function (b) { b.onclick = function () { slots.splice(+b.dataset.rm, 1); active = Math.min(active, slots.length - 1); render(); }; });
       var add = s.querySelector('.add'); if (add) add.onclick = function () { slots.push({ char: null, cpu: 1, lv: 3 }); active = slots.length - 1; render(); };
       s.querySelector('[data-a=back]').onclick = ui.title;
@@ -126,7 +147,7 @@
       b.onclick = function () {
         var id = b.dataset.id; if (id === 'random') id = KS.stageOrder[(Math.random() * KS.stageOrder.length) | 0];
         KS.audio.sfx('decide');
-        ui.startMatch({ players: slots.map(function (x) { return { char: x.char, cpu: x.cpu ? x.lv : 0 }; }), stage: id, rules: save.rules, humans: humans });
+        ui.startMatch({ players: slots.map(function (x) { return { char: x.char, cpu: x.cpu ? x.lv : 0, color: x.color || 0, gakuran: !!x.gakuran }; }), stage: id, rules: save.rules, humans: humans });
       };
     });
   };
@@ -136,9 +157,12 @@
       '<b>PC（ひとり）</b>　移動：WASD／矢印　ジャンプ：スペース　A（攻撃）：J　B（必殺）：K　ガード：L　つかみ：U　スマッシュ：I＋方向　挑発：T<br>' +
       'ダッシュ：左右を2回すばやく押す　急降下：空中で下　すり抜け床から降りる：下<br>' +
       '<b>PC（ふたり）</b>　1P：WASD／F＝A G＝B スペース＝ジャンプ T＝ガード H＝つかみ Y＝スマッシュ　2P：矢印／．＝A ／＝B 右Shift＝ジャンプ ；＝ガード ’＝つかみ ，＝スマッシュ（テンキー1〜5,0でもOK）<br>' +
-      '<b>スマホ</b>　左半分をさわるとスティック。右にA・B・ジャンプ・ガード。スティックをはじく＋A＝スマッシュ、ガード＋A＝つかみ<br>' +
+      '<b>スマホ</b>　左半分をさわるとスティック。右にA・B・ジャンプ・ガード・スマッシュ・超必殺。ガード＋A＝つかみ<br>' +
       '<b>ゲームパッド</b>　左スティック移動・下ボタンA・右/左ボタンB・上ボタンジャンプ・RB/トリガーでガード・LBつかみ・右スティックでスマッシュ<br>' +
-      '<b>ワザ</b>　その場A＝弱（連打）／方向＋A＝強攻撃／はじき＋A＝スマッシュ（押し続けるとため）／ダッシュ中A＝ダッシュ攻撃／空中A＝空中攻撃5種／B＋方向＝必殺4種' +
+      '<b>ワザ</b>　その場A＝弱（連打）／方向＋A＝強攻撃／ダッシュ中A＝ダッシュ攻撃／空中A＝空中攻撃5種／B＋方向＝必殺4種<br>' +
+      '<b>スマッシュの出し方（3通り）</b>　①スティックをはじくのと同時にA　②Aを押しっぱなし（PC：J長押し／スマホ：Aボタン長押し）。方向を入れながらで上・下スマッシュ、その場なら横スマッシュ　③スマッシュボタン（PC：I／パッド：右スティック／スマホ：スマッシュボタン）＋方向<br>' +
+      'ためている間は体が光ってふるえ、足もとにゲージが出ます。約1秒で最大、はなすと発射（最大で1.4倍）<br>' +
+      '<b>超必殺技</b>　攻撃を当てる・受けるとゲージがたまり、まんタンで体が光ります。B＋ガード（スマホ：光る超必殺ボタン／パッド：RB＋B）で発動。ルールで「なし」にもできます' +
       '</div><div class="menu"><button class="btn gray">もどる</button></div>');
     s.querySelector('button').onclick = ui.title;
   };
@@ -146,6 +170,7 @@
   // ---- 試合 ----
   ui.startMatch = function (opts) {
     ui.lastOpts = opts;
+    if (Q.get('meter') === 'full') opts.players.forEach(function (p) { p.meter = 100; }); // 確認用：はじめからゲージまんタン
     hideScreens();
     game = new KS.Game(opts);
     var humans = opts.players.filter(function (p) { return !p.cpu; }).length;
@@ -174,6 +199,7 @@
     game.fighters.forEach(function (f, i) {
       html += '<div class="card" id="card' + i + '" style="--pc:' + KS.PCOLOR[i] + '"><div class="plate"></div>' +
         '<img class="face" src="' + f.def.face + '"><div class="stocks"></div><div class="pct">0<small>%</small></div>' +
+        (game.rules.supers !== false ? '<div class="meter"><i></i></div>' : '') +
         '<div class="name">' + f.def.name + (f.cpu ? ' CPU' + (f.cpu > 0 ? f.cpu : '') : '') + '</div></div>';
     });
     $('#cards').innerHTML = html;
@@ -184,7 +210,7 @@
   var hudCache = [];
   function updateHud(force) {
     game.fighters.forEach(function (f, i) {
-      var c = $('#card' + i), p = Math.floor(f.pct), key = p + '/' + f.stocks + '/' + f.dead;
+      var c = $('#card' + i), p = Math.floor(f.pct), mt = Math.floor(f.meter), key = p + '/' + f.stocks + '/' + f.dead + '/' + mt;
       if (!force && hudCache[i] === key) return;
       hudCache[i] = key;
       var pe = c.querySelector('.pct');
@@ -196,7 +222,11 @@
       else st = '<span style="font-size:14px">' + (f.score >= 0 ? '+' : '') + f.score + '</span>';
       c.querySelector('.stocks').innerHTML = st;
       c.classList.toggle('out', f.stocks <= 0);
+      var me = c.querySelector('.meter i'); if (me) { me.style.width = mt + '%'; c.classList.toggle('full', mt >= 100); }
     });
+    hud.classList.toggle('cutin', !!game.cutin);
+    var me0 = game.fighters.filter(function (f) { return !f.cpu; })[0], spb = touchEl.querySelector('[data-btn=sp]');
+    if (spb) spb.classList.toggle('ready', !!(me0 && me0.canSuper()));
     if (game.rules.mode === 'time') { var s = Math.max(0, Math.ceil(game.timeLeft / 60)); $('#timer').textContent = Math.floor(s / 60) + ':' + ('0' + s % 60).slice(-2); }
   }
 
@@ -253,6 +283,64 @@
   }
   $('#pauseBtn').onclick = togglePause;
   window.addEventListener('keydown', function (e) { if (e.code === 'Escape' || e.code === 'KeyP' && !game) togglePause(); });
+
+  // ---- メニューを矢印キー・ゲームパッドで動かす ----
+  var navCur = null;
+  function navItems() { return [].slice.call(screens.querySelectorAll('button, .navi')).filter(function (b) { return b.offsetParent && !b.disabled; }); }
+  function navMove(dx, dy) {
+    var items = navItems(); if (!items.length) return;
+    if (!navCur || items.indexOf(navCur) < 0) { navCur = items[0]; }
+    else {
+      var r0 = navCur.getBoundingClientRect(), cx = r0.left + r0.width / 2, cy = r0.top + r0.height / 2, best = null, bd = 1e9;
+      items.forEach(function (b) {
+        if (b === navCur) return;
+        var r = b.getBoundingClientRect(), x = r.left + r.width / 2 - cx, y = r.top + r.height / 2 - cy;
+        var along = x * dx + y * dy, side = Math.abs(x * dy) + Math.abs(y * dx);
+        if (along <= 2) return;
+        var d = along + side * 2.5; if (d < bd) { bd = d; best = b; }
+      });
+      if (best) navCur = best;
+    }
+    items.forEach(function (b) { b.classList.toggle('kfocus', b === navCur); });
+    if (navCur.scrollIntoView) navCur.scrollIntoView({ block: 'nearest' });
+    KS.audio.sfx('select');
+  }
+  function navPress() {
+    if (!navCur || !document.body.contains(navCur)) return navMove(0, 0);
+    var b = navCur, sig = b.dataset.id || b.dataset.a || b.dataset.of || b.dataset.col || b.textContent;
+    b.click();
+    // 押したあと画面が描き直されても同じボタンにフォーカスを残す
+    var same = navItems().filter(function (x) { return (x.dataset.id || x.dataset.a || x.dataset.of || x.dataset.col || x.textContent) === sig; });
+    navCur = same[0] || null; if (navCur) navCur.classList.add('kfocus');
+  }
+  KS.menuNav = { move: navMove, press: navPress, back: function () { var b = screens.querySelector('[data-a=back]'); if (b) b.click(); } };
+  window.addEventListener('keydown', function (e) {
+    if (screens.classList.contains('hidden') || !screens.innerHTML) return;
+    if (KS.menuKey && KS.menuKey(e)) return;
+    var k = e.code;
+    if (k === 'ArrowUp') navMove(0, -1); else if (k === 'ArrowDown') navMove(0, 1);
+    else if (k === 'ArrowLeft') navMove(-1, 0); else if (k === 'ArrowRight') navMove(1, 0);
+    else if (k === 'Enter' || k === 'Space' || k === 'KeyJ') { if (navCur) { e.preventDefault(); navPress(); } else navMove(0, 0); }
+    else if (k === 'Backspace' || k === 'KeyK') KS.menuNav.back();
+    else return;
+    e.preventDefault();
+  });
+  var padPrev = {};
+  function padMenu() {
+    if (screens.classList.contains('hidden') || !screens.innerHTML) return;
+    var pads = navigator.getGamepads ? navigator.getGamepads() : [];
+    for (var i = 0; i < pads.length; i++) {
+      var p = pads[i]; if (!p) continue;
+      var st = { u: p.axes[1] < -0.6 || (p.buttons[12] && p.buttons[12].pressed), d: p.axes[1] > 0.6 || (p.buttons[13] && p.buttons[13].pressed),
+        l: p.axes[0] < -0.6 || (p.buttons[14] && p.buttons[14].pressed), r: p.axes[0] > 0.6 || (p.buttons[15] && p.buttons[15].pressed),
+        a: p.buttons[0] && p.buttons[0].pressed, b: p.buttons[1] && p.buttons[1].pressed, s: p.buttons[9] && p.buttons[9].pressed };
+      var pv = padPrev[i] || {};
+      if (st.u && !pv.u) navMove(0, -1); if (st.d && !pv.d) navMove(0, 1); if (st.l && !pv.l) navMove(-1, 0); if (st.r && !pv.r) navMove(1, 0);
+      if ((st.a && !pv.a) || (st.s && !pv.s)) { if (KS.menuPad && KS.menuPad()) {} else navPress(); }
+      if (st.b && !pv.b) KS.menuNav.back();
+      padPrev[i] = st;
+    }
+  }
   var padStart = false;
 
   // ---- ループ（固定60fps で進めて、毎フレーム描く） ----
@@ -260,6 +348,7 @@
     requestAnimationFrame(loop);
     // rAF の時刻は古いことがあるので performance.now を使う（マイナスにしない）
     var now = performance.now(), dt = Math.max(0, Math.min(100, now - last)); last = now;
+    padMenu();
     if (game) {
       var pads = navigator.getGamepads ? navigator.getGamepads() : [];
       var st = pads && pads[0] && pads[0].buttons[9] && pads[0].buttons[9].pressed;
@@ -284,9 +373,9 @@
   requestAnimationFrame(loop);
 
   // ---- URLで直接はじめる（確認・スクショ用）：?chars=a,b&cpu=1,1&lv=5&stage=rooftop&ff=フレーム数 ----
-  if (Q.get('chars')) {
-    var cs = Q.get('chars').split(','), lv = Q.get('lv') != null ? +Q.get('lv') : 5, allCpu = Q.get('cpu') === 'all';
-    ui.startMatch({ players: cs.map(function (c, i) { return { char: c, cpu: allCpu || i > 0 ? (lv || -1) : 0 }; }), stage: Q.get('stage') || 'rooftop',
-      rules: { mode: Q.get('mode') || 'stock', stocks: +(Q.get('stocks') || 3), items: Q.get('items') !== '0', itemRate: +(Q.get('itemRate') || KS.CONFIG.rules.itemRate) }, seed: +(Q.get('seed') || 0) || undefined });
+  if (Q.get('chars') || Q.get('stage')) {
+    var cs = (Q.get('chars') || 'yusuke,kano').split(','), lv = Q.get('lv') != null ? +Q.get('lv') : 5, allCpu = Q.get('cpu') === 'all';
+    ui.startMatch({ players: cs.map(function (c, i) { return { char: c, cpu: allCpu || i > 0 ? (lv || -1) : 0, color: +(Q.get('color') || 0), gakuran: Q.get('outfit') === 'gakuran' }; }), stage: Q.get('stage') || 'rooftop',
+      rules: { mode: Q.get('mode') || 'stock', stocks: +(Q.get('stocks') || 3), items: Q.get('items') !== '0', itemRate: +(Q.get('itemRate') || KS.CONFIG.rules.itemRate), supers: Q.get('supers') !== '0' }, seed: +(Q.get('seed') || 0) || undefined });
   } else ui.title();
 })();

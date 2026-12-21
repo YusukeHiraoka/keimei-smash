@@ -15,7 +15,8 @@
   KS.defineChar({
     id: 'fujita', name: '藤田', face: 'assets/faces/fujita.webp', title: '峠のライダー',
     stats: { weight: 116, dash: 0.15, walk: 0.075 },
-    look: { shirt: 0x1b1b1b, pants: 0x2e3d5c, acc: ['helmet', 'vest'], accColor: 0xff6a00 },
+    look: { outfit: 'riders', shoes: 'boot', extras: ['gloves', 'helmetHip'], gakuranKeep: ['helmetHip'],
+      colors: [{ top: 0x1b1b1b, bottom: 0x2e3d5c, acc: 0xff6a00, shoes: 0x2a1a10 }, { top: 0x5a3a22, bottom: 0x2a2a2a, acc: 0xffffff, shoes: 0x1a1a1a }, { top: 0x8b1c1c, bottom: 0x1a1a1a, acc: 0x111111, shoes: 0x111111 }, { top: 0x1f2a44, bottom: 0x3a3a3a, acc: 0xffd54a, shoes: 0x222222 }] },
     lines: { select: 'ブォン！', win: 'ツーリング行く？' },
     onVehicleHit: function (f) { f.game.spawnItem('bike', f.x, f.y + 0.6, -f.facing * 0.1, 0.2); },
     moves: {

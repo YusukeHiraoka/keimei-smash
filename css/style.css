@@ -110,3 +110,21 @@ h2 { text-align: center; margin: 4px 0 10px; font-size: 28px; transform: skewX(-
 .unlock { margin-top: 10px; text-align: center; color: #ffe14d; font-size: 18px; animation: pop .4s; }
 .menu.row { flex-direction: row; flex-wrap: wrap; justify-content: center; margin-top: 14px; }
 .menu.row .btn { min-width: 0; font-size: 17px; }
+.slot .ofit { display: flex; justify-content: center; gap: 4px; margin-top: 4px; }
+.slot .ofit button { font: inherit; font-size: 12px; padding: 2px 8px; border-radius: 10px; border: 2px solid #fff6; background: #0006; color: #fff; }
+.slot .ofit button.on { background: #fff; color: #111; border-color: #fff; }
+.slot .cdots { display: flex; justify-content: center; gap: 6px; margin-top: 4px; }
+.slot .cdot { width: 18px; height: 18px; border-radius: 50%; border: 2px solid #fff8; padding: 0; }
+.slot .cdot.on { border-color: #fff; box-shadow: 0 0 0 2px var(--pc); transform: scale(1.2); }
+#screens .kfocus { outline: 3px solid #ffe14d; outline-offset: 2px; }
+#touch .tb.sm { font-size: 11px; background: rgba(255,170,40,.35); }
+#touch .tb.spb { font-size: 12px; opacity: .25; background: rgba(255,225,77,.2); }
+#touch .tb.spb.ready { opacity: 1; background: rgba(255,225,77,.6); animation: spglow .6s infinite alternate; }
+@keyframes spglow { from { box-shadow: 0 0 6px #ffe14d; } to { box-shadow: 0 0 26px #ffe14d, 0 0 8px #fff inset; } }
+.card .meter { position: absolute; left: 40%; right: 4%; bottom: -7px; height: 7px; border-radius: 4px; background: rgba(0,0,0,.55); border: 1px solid rgba(255,255,255,.4); overflow: hidden; transform: skewX(-12deg); }
+.card .meter i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #ff9800, #ffe14d); transition: width .15s; }
+.card.full .meter { border-color: #fff; box-shadow: 0 0 10px #ffe14d; }
+.card.full .meter i { background: linear-gradient(90deg, #fff, #ffe14d, #fff); background-size: 200% 100%; animation: mflow .5s linear infinite; }
+.card.full .face { filter: drop-shadow(0 0 8px #ffe14d); }
+@keyframes mflow { from { background-position: 0 0; } to { background-position: 200% 0; } }
+#hud.cutin #cards { opacity: 0; transition: opacity .2s; }

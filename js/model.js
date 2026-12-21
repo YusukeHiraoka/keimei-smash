@@ -67,55 +67,22 @@
 
   KS.buildFighterView = function (f) {
     var look = f.def.look || {};
-    var root = new T.Group();
-    var body = new T.Group(); root.add(body);
-    var mats = [];
-    function m(c) { var x = mat(c); mats.push(x); return x; }
-    var skin = m(look.skin || 0xf1c7a1), shirt = m(look.shirt || 0xffffff), pants = m(look.pants || 0x334455), shoe = m(look.shoes || 0x222222);
-    var bs = look.belly || 1;
-    // 脚
-    var legs = [];
-    [0.14, -0.14].forEach(function (z) {
-      var piv = new T.Group(); piv.position.set(0, 0.48, z);
-      var leg = new T.Mesh(new T.CylinderGeometry(0.12, 0.11, 0.42, 6), pants); leg.position.y = -0.21; piv.add(leg);
-      var s = new T.Mesh(new T.BoxGeometry(0.3, 0.12, 0.2), shoe); s.position.set(0.06, -0.44, 0); piv.add(s);
-      body.add(piv); legs.push(piv);
-    });
-    // 胴
-    var torso = new T.Mesh(new T.CylinderGeometry(0.3 * bs, 0.34 * bs, 0.62, 8), shirt); torso.position.y = 0.78; body.add(torso);
-    var hips = new T.Mesh(new T.CylinderGeometry(0.34 * bs, 0.3, 0.14, 8), pants); hips.position.y = 0.48; body.add(hips);
-    // 腕
-    var arms = [];
-    [0.4 * bs, -0.4 * bs].forEach(function (z) {
-      var piv = new T.Group(); piv.position.set(0, 1.0, z);
-      var a = new T.Mesh(new T.CylinderGeometry(0.09, 0.08, 0.42, 6), look.sleeve === 'skin' ? skin : shirt); a.position.y = -0.2; piv.add(a);
-      var hand = new T.Group(); hand.position.y = -0.44; piv.add(hand);
-      var hm = new T.Mesh(new T.SphereGeometry(0.11, 6, 5), skin); hand.add(hm);
-      body.add(piv); arms.push({ piv: piv, hand: hand });
-    });
-    // 頭（顔写真のビルボード）
-    var faceTex = KS.tex(look.faceUrl || f.def.face);
-    if (look.faceZoom) { var zz = 1 / look.faceZoom; look.faceCrop = [(1 - zz) / 2, (1 - zz) / 2 - 0.03, zz, zz]; } // 写真の中で顔が小さいキャラを拡大
-    if (look.faceCrop) {
-      faceTex = faceTex.clone(); faceTex.needsUpdate = true;
-      var cr = look.faceCrop; faceTex.repeat.set(cr[2], cr[3]); faceTex.offset.set(cr[0], 1 - cr[1] - cr[3]);
-    }
-    var headMat = new T.SpriteMaterial({ map: faceTex, transparent: true });
-    var head = new T.Sprite(headMat);
-    var hs = (look.headSize || 1.4);
-    head.scale.set(hs, hs, 1); head.position.set(0, 1.05 + hs * 0.42, 0.05); root.add(head);
+    var B = KS.buildBody(f), root = B.root, body = B.body, legs = B.legs, arms = B.arms, head = B.head, mats = B.mats, hs = B.hs;
     // 影
     var shadow = new T.Mesh(new T.CircleGeometry(0.45, 16), new T.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.28, depthWrite: false }));
     shadow.rotation.x = -Math.PI / 2;
-    // 見た目の飾り
-    (look.acc || []).forEach(function (a) { var o = KS.makeProp(a, look); if (o) { (o.userData.attach === 'hand' ? arms[0].hand : body).add(o); } });
     // シールド
     var shield = new T.Mesh(new T.SphereGeometry(1, 16, 12), new T.MeshBasicMaterial({ color: new T.Color(KS.PCOLOR[f.slot]), transparent: true, opacity: 0.35, depthWrite: false }));
     shield.visible = false; root.add(shield);
     // プレイヤー表示
     var tag = makeTag(f);
     root.add(tag);
-    var v = { root: root, body: body, legs: legs, arms: arms, head: head, headBase: head.position.y, mats: mats, shadow: shadow, shield: shield, tag: tag, props: {}, cur: {}, look: look, hs: hs };
+    // ためゲージ（足もと）
+    var gauge = new T.Group(), gBg = new T.Mesh(new T.PlaneGeometry(1.2, 0.12), new T.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.6, depthTest: false }));
+    var gFill = new T.Mesh(new T.PlaneGeometry(1.2, 0.12), new T.MeshBasicMaterial({ color: 0xffe14d, depthTest: false }));
+    gFill.geometry.translate(0.6, 0, 0); gFill.position.x = -0.6; gBg.renderOrder = 11; gFill.renderOrder = 12;
+    gauge.add(gBg); gauge.add(gFill); gauge.position.set(0, -0.15, 0.8); gauge.visible = false; root.add(gauge);
+    var v = { root: root, body: body, legs: legs, arms: arms, head: head, headGroup: B.headGroup, headBase: B.headBase, hunch: B.hunch, hideOnProp: B.hideOnProp, mats: mats, shadow: shadow, shield: shield, tag: tag, props: {}, cur: {}, look: look, hs: hs, gauge: gauge, gFill: gFill };
     v.shadowAdded = false;
     return v;
   };
@@ -163,13 +130,23 @@
     v.body.position.y = c.y * 0.6 + bob;
     v.body.rotation.z = 0;
     v.body.rotation.x = 0;
-    var lean = c.lean + (f.state === 'dash' ? 0.25 : 0);
+    var lean = c.lean + (f.state === 'dash' ? 0.25 : 0) + (v.hunch || 0);
     v.root.rotation.z = -lean * 0.6 * f.facing;
     if (c.flip) v.root.rotation.z += -c.flip * Math.PI * 2 * f.facing;
     if (c.spin) v.body.rotation.y += c.spin * Math.PI * 2;
     if (f.state === 'hitstun' && f.stun > KS.CONFIG.kb.tumble) v.root.rotation.z = g.frame * 0.35 * f.facing;
     v.head.position.y = v.headBase + c.y * 0.6 + bob * 1.4;
+    v.head.position.x = (v.hunch || 0) * 0.25 * f.facing; // 猫背は頭が少し前に出る
+    v.headGroup.position.set(v.head.position.x, v.head.position.y, 0);
+    v.headGroup.rotation.y = f.facing > 0 ? -0.5 : Math.PI + 0.5;
     v.head.material.rotation = -v.root.rotation.z * 0.4;
+    // ためゲージ
+    v.gauge.visible = !!f.charging;
+    if (f.charging) {
+      var mx = (f.move.charge && f.move.charge.max) || KS.CONFIG.kb.smashChargeMax, k2 = Math.min(1, f.charge / mx);
+      v.gFill.scale.x = Math.max(0.01, k2); v.gFill.material.color.setHSL(0.15 - k2 * 0.15, 1, 0.55);
+      v.gauge.rotation.z = -v.root.rotation.z;
+    }
     // 色：ため・無敵・やけど・存在感ゼロ
     var em = 0;
     if (f.charging) em = 0.35 + Math.sin(g.frame * 0.8) * 0.25;
@@ -194,13 +171,16 @@
     if (f.vehicle) want[f.vehicle] = 1;
     for (var p in want) if (!v.props[p]) { var o = KS.makeProp(p, v.look); if (o) { (o.userData.attach === 'body' ? v.body : v.arms[0].hand).add(o); v.props[p] = o; } else v.props[p] = null; }
     for (var q in v.props) if (v.props[q]) v.props[q].visible = !!want[q];
+    var holding = Object.keys(want).length > 0;
+    v.hideOnProp.forEach(function (o) { o.visible = !holding; });
     // ×マークなど頭の上
     v.tag.position.set(0, v.headBase + v.hs * 0.75 + 0.2, 0.2);
-    v.tag.visible = (!f.buffs.invis || !f.cpu) && !f.winPose;
+    v.tag.visible = (!f.buffs.invis || !f.cpu) && !f.winPose && !g.cutin;
     if (f.mark !== v.lastMark) v.lastMark = f.mark;
     // ×マーク・予告線・彗星の光
     if (f.buffs.mark && !v.markSp) { v.markSp = KS.PROJ_BUILD.label('×', '#ff2020', 0.9, 0.45); v.markSp.position.set(0.55, v.headBase + 0.3, 0.6); v.root.add(v.markSp); }
     if (v.markSp) v.markSp.visible = !!f.buffs.mark;
+    if (f.meter >= 100) { var pu = 0.25 + Math.sin(g.frame * 0.25) * 0.15; for (var mi = 0; mi < v.mats.length; mi++) v.mats[mi].emissive.r = Math.max(v.mats[mi].emissive.r, pu), v.mats[mi].emissive.g = Math.max(v.mats[mi].emissive.g, pu * 0.8); }
     if (f.buffs.gold) for (var gi = 0; gi < v.mats.length; gi++) v.mats[gi].emissive.setRGB(0.5, 0.4, 0.05);
     if (f.buffs.slow) for (var si = 0; si < v.mats.length; si++) v.mats[si].emissive.setRGB(0.15, 0.1, 0.4);
     if (f.state === 'attack' && f.moveName === 'ub' && g.frame % 2 === 0 && f.mf < 30) rend.trail(f.x, f.y + 0.6, f.id === 'hoshino' ? 0xfff2a0 : 0xffffff);

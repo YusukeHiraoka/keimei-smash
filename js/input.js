@@ -11,17 +11,17 @@
       a: ['Period', 'Numpad1'], b: ['Slash', 'Numpad2'], jump: ['ShiftRight', 'Numpad3', 'Enter'], shield: ['Semicolon', 'Numpad0'], grab: ['Quote', 'Numpad4'], smash: ['Comma', 'Numpad5'], taunt: ['KeyP'] },
   };
   var keys = {};
-  var touch = { x: 0, y: 0, a: 0, b: 0, jump: 0, shield: 0, active: false };
+  var touch = { x: 0, y: 0, a: 0, b: 0, jump: 0, shield: 0, smash: 0, sp: 0, active: false };
 
   function Device(kind, n) { this.kind = kind; this.n = n; }
   Device.prototype.raw = function () {
-    var r = { x: 0, y: 0, a: 0, b: 0, jump: 0, shield: 0, grab: 0, smash: 0, taunt: 0, cx: 0, cy: 0, digital: false };
+    var r = { x: 0, y: 0, a: 0, b: 0, jump: 0, shield: 0, grab: 0, smash: 0, taunt: 0, sp: 0, cx: 0, cy: 0, digital: false };
     if (this.kind === 'kb') {
-      var L = LAYOUTS[this.n], any = function (k) { return L[k].some(function (c) { return keys[c]; }) ? 1 : 0; };
+      var L = LAYOUTS[this.n], any = function (k) { return L[k] && L[k].some(function (c) { return keys[c]; }) ? 1 : 0; };
       r.x = any('right') - any('left'); r.y = any('up') - any('down'); r.digital = true;
-      ['a', 'b', 'jump', 'shield', 'grab', 'smash', 'taunt'].forEach(function (k) { r[k] = any(k); });
+      ['a', 'b', 'jump', 'shield', 'grab', 'smash', 'taunt', 'sp'].forEach(function (k) { r[k] = any(k); });
     } else if (this.kind === 'touch') {
-      r.x = touch.x; r.y = touch.y; r.a = touch.a; r.b = touch.b; r.jump = touch.jump; r.shield = touch.shield;
+      r.x = touch.x; r.y = touch.y; r.a = touch.a; r.b = touch.b; r.jump = touch.jump; r.shield = touch.shield; r.smash = touch.smash; r.sp = touch.sp;
     } else if (this.kind === 'pad') {
       var pads = navigator.getGamepads ? navigator.getGamepads() : [], p = pads && pads[this.n];
       if (!p) return r;
@@ -40,19 +40,19 @@
   // プレイヤー1人分：複数の機器をまとめて、押した瞬間・はじきを計算する
   function Controller(devs) { this.devs = devs; this.prev = KS.emptyInput(); this.hist = []; this.cPrev = 0; }
   Controller.prototype.poll = function () {
-    var r = { x: 0, y: 0, a: 0, b: 0, jump: 0, shield: 0, grab: 0, smash: 0, taunt: 0, cx: 0, cy: 0, digital: false };
+    var r = { x: 0, y: 0, a: 0, b: 0, jump: 0, shield: 0, grab: 0, smash: 0, taunt: 0, sp: 0, cx: 0, cy: 0, digital: false };
     this.devs.forEach(function (d) {
       var q = d.raw();
       if (Math.abs(q.x) > Math.abs(r.x)) { r.x = q.x; r.digital = q.digital; }
       if (Math.abs(q.y) > Math.abs(r.y)) { r.y = q.y; if (q.y) r.digital = q.digital; }
       if (Math.abs(q.cx) > Math.abs(r.cx)) r.cx = q.cx; if (Math.abs(q.cy) > Math.abs(r.cy)) r.cy = q.cy;
-      ['a', 'b', 'jump', 'shield', 'grab', 'smash', 'taunt'].forEach(function (k) { r[k] = r[k] || q[k]; });
+      ['a', 'b', 'jump', 'shield', 'grab', 'smash', 'taunt', 'sp'].forEach(function (k) { r[k] = r[k] || q[k]; });
     });
     return this.frame(r);
   };
   Controller.prototype.frame = function (r) {
     var p = this.prev, o = r;
-    ['a', 'b', 'jump', 'shield', 'grab', 'smash', 'taunt'].forEach(function (k) { o[k + 'P'] = r[k] && !p[k] ? 1 : 0; });
+    ['a', 'b', 'jump', 'shield', 'grab', 'smash', 'taunt', 'sp'].forEach(function (k) { o[k + 'P'] = r[k] && !p[k] ? 1 : 0; });
     // はじき：少し前まで真ん中近くにあったスティックが一気に倒れた
     this.hist.push({ x: r.x, y: r.y }); if (this.hist.length > C.flick.frames + 1) this.hist.shift();
     o.flickX = 0; o.flickY = 0;

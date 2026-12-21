@@ -27,7 +27,8 @@ KS.CONFIG = {
   helplessLand: 20,      // 上必殺の後の着地すき
   dashFrames: 12,        // 走り出しのフレーム
   doubleTapFrames: 12,   // キーボードの２回押しでダッシュ
-  flick: { from: 0.3, to: 0.8, frames: 4 }, // スティックはじき判定
+  flick: { from: 0.4, to: 0.7, frames: 6 }, // スティックはじき判定（少しゆるめ）
+  holdSmash: 10,         // A（スマホはAボタン）をこのフレーム数押し続けると弱・強攻撃がスマッシュのために変わる
   // ---- ガード・回避・つかみ ----
   shield: { hp: 50, drain: 0.14, regen: 0.07, dmgMult: 1.0, stunPerDmg: 0.8, breakStun: 200, minSize: 0.35 },
   roll: { frames: 26, inv: [4, 18], dist: 2.6 },
@@ -39,7 +40,7 @@ KS.CONFIG = {
   // ---- 復活 ----
   respawn: { wait: 70, inv: 120, platMax: 240 },
   // ---- ルールの初期値 ----
-  rules: { mode: 'stock', stocks: 3, time: 180, items: true, itemRate: 600 },
+  rules: { mode: 'stock', stocks: 3, time: 180, items: true, itemRate: 600, supers: true },
   // ---- アイテム ----
   items: {
     bento: { heal: 20 }, gift: { heal: 8 }, nikuman: { heal: 6 }, sushi: { heal: 5 },
@@ -51,6 +52,20 @@ KS.CONFIG = {
     // 試合中に空から降ってくるアイテムと出やすさ（ルールで「アイテムあり」のとき、rules.itemRate フレームごと）
     spawn: { bento: 2, meatball: 3, chalk: 3, plate: 3, star: 1 },
   },
+  // ---- 超必殺技 ----
+  super: {
+    gainDeal: 0.9,     // 与えたダメージ1％あたりのゲージ増加（100でまんタン）
+    gainTake: 0.6,     // 受けたダメージ1％あたりのゲージ増加
+    power: 1.0,        // 超必殺のダメージ・ふっとばしの倍率（ふつうの式に掛ける）
+    cutinFrames: 80,   // カットインで止まる長さ（60＝1秒）
+  },
+  // ---- 学ラン（啓明の制服）の色ちがい：黒・紺・白ラン・金ボタン ----
+  gakuran: [
+    { name: '黒', top: 0x17181f, bottom: 0x17181f, btn: 0xd4af37 },
+    { name: '紺', top: 0x1a2340, bottom: 0x1a2340, btn: 0xd9d9d9 },
+    { name: '白ラン', top: 0xf0f0ea, bottom: 0xf0f0ea, btn: 0xd4af37 },
+    { name: '金ボタン', top: 0x0d0d10, bottom: 0x0d0d10, btn: 0xffd700, trim: 0xffd700 },
+  ],
   // ---- ボイス ----
   voice: { nandeChance: 0.4, abunaiChance: 0.35 },
   // ---- 隠しキャラの解放条件 ----

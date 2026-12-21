@@ -18,6 +18,8 @@
     if (f.state === 'grabbed' || f.state === 'dizzy') { if (g.frame % 4 < 2) r.x = 1; return this.out(r); }
     if (f.state === 'hitstun') { r.x = f.x < 0 ? 1 : -1; r.y = 0.6; return this.out(r); } // ずらし
     if (!t) return this.out(r);
+    // 超必殺：ゲージがまんタンで相手が近いとき
+    if (f.canSuper && f.canSuper() && f.grounded && f.canAct() && Math.abs(t.x - f.x) < 2.2 && Math.abs(t.y - f.y) < 1.5 && !this.ctrl.prev.sp) { f.facing = Math.sign(t.x - f.x) || f.facing; r.sp = 1; return this.out(r); }
 
     // 反応の遅れ：レベルが低いほど判断がゆっくり
     if (this.wait-- > 0 && this.plan) { this.plan.cont(r); return this.out(r, true); }
@@ -97,7 +99,7 @@
   AI.prototype.out = function (r, keep) {
     // ため以外は押しっぱなしにしない（毎回「押した瞬間」になるように、前のフレームで押していたら一度離す）
     var p = this.ctrl.prev;
-    if (!keep) ['a', 'b', 'jump', 'grab', 'smash'].forEach(function (k) { if (p[k]) r[k] = 0; });
+    if (!keep) ['a', 'b', 'jump', 'grab', 'smash', 'sp'].forEach(function (k) { if (p[k]) r[k] = 0; });
     return this.ctrl.frame(r);
   };
 

@@ -5,7 +5,8 @@
     id: 'miyata', name: '宮田寛太', face: 'assets/faces/miyata.webp', title: '啓明の先生', hidden: true,
     unlock: '1人用（CPU戦）で10勝',
     stats: { weight: 108 },
-    look: { shirt: 0x4a4f5c, pants: 0x30343c, acc: ['tie'], accColor: 0x8b1c1c },
+    look: { outfit: 'suit', extras: ['tie', 'chalk'], noGakuran: true,
+      colors: [{ top: 0x4a4f5c, bottom: 0x3a3e48, acc: 0x8b1c1c }, { top: 0x1f2a44, bottom: 0x1f2a44, acc: 0xd4af37 }, { top: 0x5a4632, bottom: 0x4a3a2a, acc: 0x2e5d3a }, { top: 0x1a1a1a, bottom: 0x1a1a1a, acc: 0xc4161c }] },
     lines: { select: '授業中だぞ。', win: '今日の早弁は見逃してやる' },
     moves: {
       ftilt: M('ftilt', { prop: 'book', pose: 'swing' }),

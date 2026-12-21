@@ -4,7 +4,8 @@
   KS.defineChar({
     id: 'kano', name: '加納', face: 'assets/faces/kano.webp', title: '定期テスト最高3位',
     stats: { weight: 96, dash: 0.145 },
-    look: { shirt: 0x3a3f4b, pants: 0x2a2e36, acc: ['tie'], accColor: 0xc4161c, faceZoom: 1.3 },
+    look: { outfit: 'cardigan', extras: ['redpen'], gakuranKeep: ['redpen'], faceZoom: 1.3,
+      colors: [{ top: 0x4a5a7a, inner: 0xffffff, bottom: 0x2a2e36 }, { top: 0x8b6b4a, inner: 0xffffff, bottom: 0x3a3226 }, { top: 0x2f5a46, inner: 0xf3f3f3, bottom: 0x2a2e36 }, { top: 0x7a2f3a, inner: 0xffffff, bottom: 0x222222 }] },
     lines: { select: '定期テスト、最高3位。', win: '採点終了。' },
     moves: {
       ftilt: M('ftilt', { prop: 'pen', pose: 'punch', hb: [H(6, 8, 1.1, 1.0, 0.4, 8, 35, 6, 9)] }),

@@ -57,21 +57,6 @@
   B.touchpanel = function () { return grp(at(box(0.08, 0.5, 0.7, 0x222222), 0, -0.3), at(box(0.09, 0.4, 0.6, 0x7fd3ff), 0.01, -0.3)); };
   B.box_hand = function () { return grp(at(box(0.4, 0.3, 0.35, 0xf2c14e), 0, -0.2), at(box(0.42, 0.06, 0.37, 0xd8432b), 0, -0.15)); };
 
-  // ---- 体の飾り（look.acc） ----
-  B.apron = function (l) { return body(at(box(0.08, 0.6, 0.55, l.accColor || 0x1f2a44), 0.3, 0.6)); };
-  B.tie = function (l) { return body(at(box(0.06, 0.45, 0.1, l.accColor || 0x2b59c3), 0.31, 0.82)); };
-  B.hood = function (l) { return body(at(box(0.3, 0.35, 0.6, l.shirt || 0x333333), -0.25, 1.1)); };
-  B.backpack = function (l) { return body(at(box(0.3, 0.5, 0.5, l.accColor || 0xc4161c), -0.38, 0.85)); };
-  B.helmet = function (l) { return body(at(ball(0.3, l.accColor || 0xff6a00), -0.42, 0.85)); };
-  B.gold = function () { var g = new T.Group(); [0.95, 0.8, 0.65].forEach(function (y) { g.add(at(ball(0.04, 0xffd54a), 0.32, y)); }); return body(g); };
-  B.coat = function (l) { return body(at(cyl(0.36, 0.5, 0.45, l.shirt || 0x111111, 8), 0, 0.42)); };
-  B.stars = function () { var g = new T.Group(); [[0.32, 0.9], [0.3, 0.65]].forEach(function (p) { g.add(at(mesh(new T.OctahedronGeometry(0.07), 0xffe14d), p[0], p[1])); }); return body(g); };
-  B.china = function () { return body(grp(at(box(0.06, 0.55, 0.06, 0xffd54a), 0.32, 0.8), at(box(0.07, 0.06, 0.4, 0xffd54a), 0.31, 1.05))); };
-  B.sweat = function (l) { return body(at(box(0.07, 0.25, 0.4, l.accColor || 0xffffff), 0.31, 0.92)); };
-  B.chef = function () { return body(grp(at(box(0.06, 0.08, 0.6, 0x1f2a44), 0.3, 1.05), at(box(0.05, 0.4, 0.06, 0x1f2a44), 0.31, 0.8))); };
-  B.vest = function (l) { return body(at(cyl(0.33, 0.37, 0.5, l.accColor || 0x222222, 8), -0.02, 0.8)); };
-  B.blanket = function (l) { return body(at(box(0.1, 0.75, 0.75, l.accColor || 0x9ec5e6), -0.36, 0.78)); };
-
   // ---- 飛び道具・アイテム（原点が中心） ----
   var P = KS.PROJ_BUILD = {};
   P.ball = function () { return ball(0.28, 0xffe14d, { emissive: 0x886600 }); };

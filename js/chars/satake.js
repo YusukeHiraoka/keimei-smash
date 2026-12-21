@@ -4,7 +4,8 @@
   KS.defineChar({
     id: 'satake', name: '佐竹', face: 'assets/faces/satake.webp', title: '回転寿司みさきの軍艦名人',
     stats: { weight: 106, walk: 0.072, dash: 0.135 },
-    look: { shirt: 0xf4f4f0, pants: 0x1f2a44, acc: ['apron', 'chef'], accColor: 0x1f2a44 },
+    look: { outfit: 'chef', extras: ['hachimaki', 'apron'], gakuranKeep: ['hachimaki'],
+      colors: [{ top: 0xffffff, bottom: 0x1f2a44, acc: 0x1f2a44 }, { top: 0xfdf6e3, bottom: 0x222222, acc: 0x8b1c1c }, { top: 0xf2f2f2, bottom: 0x2e3d2e, acc: 0x2e5d3a }, { top: 0xe8f0ff, bottom: 0x111111, acc: 0x111111, band: 0xff5a5a }] },
     lines: { select: 'へいらっしゃい！', win: '軍艦なら誰にも負けねえ！' },
     moves: {
       ftilt: M('ftilt', { pose: 'punch', hb: [H(6, 8, 0.9, 1.0, 0.5, 8, 35, 6, 9)] }),            // 握りチョップ

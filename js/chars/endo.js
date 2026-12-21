@@ -4,7 +4,8 @@
   KS.defineChar({
     id: 'endo', name: '遠藤', face: 'assets/faces/endo.webp', title: 'はま寿司のスピードスター',
     stats: { weight: 94, walk: 0.08, dash: 0.155, air: 0.09 },
-    look: { shirt: 0x1d1d1f, pants: 0x30343c, acc: ['apron'], accColor: 0xd7262e },
+    look: { outfit: 'polo', sleeve: 'short', extras: ['apron', 'cap'], gakuranKeep: ['cap'],
+      colors: [{ top: 0x1f2a52, bottom: 0x222222, acc: 0x111111 }, { top: 0x8b1c1c, bottom: 0x222222, acc: 0x111111 }, { top: 0x1f5a3a, bottom: 0x2a2a2a, acc: 0x111111 }, { top: 0x3a3a3a, bottom: 0x1a1a1a, acc: 0x5a3a1a }] },
     lines: { select: 'ほらこいよ', win: 'なんでいんの？' },
     voiceKO: 'nandeinno', // 相手を場外に飛ばしたときときどき
     voiceSelect: 'horakoiyo', // キャラ選択で決定したとき

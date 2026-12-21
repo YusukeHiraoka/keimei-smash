@@ -5,7 +5,8 @@
     id: 'mukai', name: '向井謙信', face: 'assets/faces/mukai.webp', title: '先生を人質にとる男', hidden: true,
     unlock: '宮田寛太で5勝',
     stats: { weight: 104 },
-    look: { shirt: 0x1a1a1a, pants: 0x333333 }, // 顔は boss/mukai_hostage.webp から切り抜いた faces/mukai.webp
+    look: { outfit: 'tshirt', sleeve: 'short', extras: ['panel'], noGakuran: true,
+      colors: [{ top: 0x1a1a1a, bottom: 0x333333 }, { top: 0xf2f2f2, bottom: 0x2b3142 }, { top: 0x6b6b6b, bottom: 0x222222 }, { top: 0x1f2a44, bottom: 0x3a3a3a }] },
     lines: { select: '先生は預かった。', win: '先生、返してほしければ…' },
     moves: {
       ftilt: M('ftilt', { prop: 'panel', pose: 'push', hb: [H(7, 9, 1.0, 1.0, 0.6, 9, 35, 6, 9)] }),

@@ -61,7 +61,60 @@
   };
 
   // 全員が入るようにカメラを動かす
+  // ---- 超必殺のカットイン：止まった時間の中で、技ごとの角度から本人を映し、技名を立体の文字で出す ----
+  function cutTex(text, color) {
+    var c = document.createElement('canvas'); c.width = 1024; c.height = 256; var x = c.getContext('2d');
+    var fs = Math.min(170, 940 / Math.max(4, text.length));
+    x.font = '900 ' + fs + 'px "Dela Gothic One", "Hiragino Sans", sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.lineJoin = 'round'; x.lineWidth = 22; x.strokeStyle = '#000'; x.strokeText(text, 512, 128);
+    var gr = x.createLinearGradient(0, 40, 0, 220); gr.addColorStop(0, '#fff'); gr.addColorStop(0.45, color); gr.addColorStop(1, '#000');
+    x.fillStyle = gr; x.fillText(text, 512, 128);
+    x.lineWidth = 3; x.strokeStyle = 'rgba(255,255,255,.9)'; x.strokeText(text, 512, 124);
+    var t = new T.CanvasTexture(c); t.anisotropy = 4; return t;
+  }
+  function lineTex(color) {
+    var c = document.createElement('canvas'); c.width = c.height = 512; var x = c.getContext('2d');
+    var g = x.createRadialGradient(256, 256, 20, 256, 256, 256); g.addColorStop(0, color); g.addColorStop(1, '#000'); x.fillStyle = g; x.fillRect(0, 0, 512, 512);
+    x.strokeStyle = 'rgba(255,255,255,.55)';
+    for (var i = 0; i < 90; i++) { var a = Math.random() * Math.PI * 2, r0 = 60 + Math.random() * 90; x.lineWidth = 1 + Math.random() * 4; x.beginPath(); x.moveTo(256 + Math.cos(a) * r0, 256 + Math.sin(a) * r0); x.lineTo(256 + Math.cos(a) * 400, 256 + Math.sin(a) * 400); x.stroke(); }
+    return new T.CanvasTexture(c);
+  }
+  R.updateCutin = function () {
+    var g = this.game, ci = g.cutin;
+    if (!ci) { if (this.cutGroup) { this.scene.remove(this.cutGroup); this.cutGroup = null; this.cutFor = null; } return false; }
+    var f = ci.f, cut = ci.mv.cut || {}, k = 1 - ci.t / ci.max;
+    if (this.cutFor !== ci) {
+      if (this.cutGroup) this.scene.remove(this.cutGroup);
+      var grp = this.cutGroup = new T.Group(); this.cutFor = ci;
+      var bg = new T.Mesh(new T.PlaneGeometry(40, 40), new T.MeshBasicMaterial({ map: lineTex(cut.color || '#ffcc00'), transparent: true, opacity: 0.92, depthWrite: false }));
+      grp.add(bg); grp.userData.bg = bg;
+      // 文字に厚みを出す：同じ文字を少しずつずらして重ねる（奥ほど暗い）
+      var tex = cutTex(ci.mv.superName, cut.color || '#ffcc00'), txt = new T.Group();
+      for (var i = 7; i >= 0; i--) {
+        var m = new T.MeshBasicMaterial({ map: tex, transparent: true, depthTest: false, color: i ? new T.Color(0.25 + 0.05 * (7 - i), 0.2, 0.1) : 0xffffff });
+        var pl = new T.Mesh(new T.PlaneGeometry(4, 1), m); pl.position.set(i * 0.012, -i * 0.012, -i * 0.02); pl.renderOrder = 30 + (7 - i); txt.add(pl);
+      }
+      grp.add(txt); grp.userData.txt = txt;
+      this.scene.add(grp);
+    }
+    var yaw = (cut.yaw || 0) * Math.PI / 180 * f.facing, pitch = (cut.pitch || 0) * Math.PI / 180, dist = (cut.dist || 3.4) * 1.9 * (1.12 - k * 0.15) * f.size;
+    var cx = f.x, cy = f.y + 1.0 * f.size;
+    var px = cx + Math.sin(yaw) * Math.cos(pitch) * dist, py = cy + Math.sin(pitch) * dist, pz = Math.cos(yaw) * Math.cos(pitch) * dist;
+    this.cam.position.set(px, py, pz); this.cam.lookAt(cx, cy, 0);
+    var grp2 = this.cutGroup, back = this.cam.position.clone().sub(new T.Vector3(cx, cy, 0)).normalize();
+    grp2.userData.bg.position.set(cx - back.x * 6, cy - back.y * 6, -back.z * 6); grp2.userData.bg.lookAt(this.cam.position);
+    // 技名：叩きつけるように大きく出て、カメラの手前の下側に
+    var txt2 = grp2.userData.txt, s0 = k < 0.15 ? 2.6 - k / 0.15 * 1.6 : 1, d0 = dist * 0.55;
+    var dir = new T.Vector3(); this.cam.getWorldDirection(dir);
+    var up = this.cam.up.clone(), right = new T.Vector3().crossVectors(dir, up).normalize(); up = new T.Vector3().crossVectors(right, dir).normalize();
+    txt2.position.copy(this.cam.position).addScaledVector(dir, d0).addScaledVector(up, d0 * 0.15);
+    txt2.quaternion.copy(this.cam.quaternion); txt2.scale.setScalar(s0 * d0 * 0.15 * Math.min(1, this.cam.aspect / 1.6));
+    if (k < 0.2) { var sh = (0.2 - k) * 0.06; txt2.position.x += (Math.random() - 0.5) * sh; txt2.position.y += (Math.random() - 0.5) * sh; }
+    return true;
+  };
+
   R.updateCamera = function () {
+    if (this.updateCutin()) return;
     if (this.winFocus) { var w = this.winFocus, t0 = this.camT; t0.x += (w.x - t0.x) * 0.08; t0.y += (w.y + 1.2 - t0.y) * 0.08; t0.z += (13 - t0.z) * 0.06; this.cam.position.set(t0.x, t0.y + 0.5, t0.z); this.cam.lookAt(t0.x, t0.y - 1.6, 0); return; } // 勝者を画面の上半分に
     var g = this.game, b = g.stage.cam, minx = 1e9, maxx = -1e9, miny = 1e9, maxy = -1e9, n = 0;
     g.fighters.forEach(function (f) {
@@ -97,6 +150,8 @@
     } else if (e.type === 'shield') { this.spark(e.a.x, e.a.y + 0.9, 0.5, 0x88ccff); }
     else if (e.type === 'break') { this.ring(e.a.x, e.a.y + 0.9, 0x88ccff); this.shake(0.4, 15); }
     else if (e.type === 'ko') { this.koBlast(e.a); }
+    else if (e.type === 'meterFull') { this.ring(e.a.x, e.a.y + 1, 0xffe14d, 1.4); }
+    else if (e.type === 'cutin') { this.shake(0.3, 10); }
     else if (e.type === 'jump' || e.type === 'land') { this.puff(e.a.x, e.a.y, 0.3); }
     else if (e.type === 'djump') { this.ring(e.a.x, e.a.y, 0xffffff, 0.6); }
     else if (e.type === 'heal') { this.spark(e.a.x, e.a.y + 1.4, 0.7, 0x7dff9a); }

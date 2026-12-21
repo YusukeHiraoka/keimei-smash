@@ -18,6 +18,7 @@
   // inputs[i] = そのフレームの入力（KS.Input の形）
   G.step = function (inputs) {
     if (this.over) return;
+    if (this.cutin) { if (--this.cutin.t <= 0) this.cutin = null; return; } // 超必殺のカットイン中は止まる
     this.frame++;
     var fs = this.fighters;
     if (this.stage.update) this.stage.update(this);
@@ -67,7 +68,10 @@
     var lag = Math.min(C.kb.hitlagMax, Math.round(C.kb.hitlagBase + dmg * C.kb.hitlagPerDmg));
     if (res === 'counter') return;
     a.hitlag = lag; t.hitlag = lag;
-    if (res === 'hit' || res === 'armor') a.dealt += t.pct - before;
+    // 超必殺の連続ヒット：相手をその場に捕まえておく（最後の一撃までまとめて当たるように）
+    if (res === 'hit' && h.fin) t.noHitFrom = { by: a, until: this.frame + 60 }; // 吹っ飛んだ後は同じ超必殺の弾に当たらない
+    if (res === 'hit' && h.lock) { t.vx = 0; t.vy = 0; t.kbv = 0; t.x = a.x + a.facing * (h.lx || 1.1); t.y = a.y; if (a.plat) t.x = Math.max(a.plat.x1 + 0.3, Math.min(a.plat.x2 - 0.3, t.x)); t.stun = Math.max(t.stun, 26); }
+    if (res === 'hit' || res === 'armor') { a.dealt += t.pct - before; a.addMeter(dmg * C.super.gainDeal); t.addMeter(dmg * C.super.gainTake); }
     if (a.onDealHit) a.onDealHit(t, h, res);
     this.emit(res === 'hit' ? 'hit' : res, t, { x: (hx + t.x) / 2, y: hy, d: dmg, kb: t.kbv || 0, fx: h.fx, by: a });
   };
@@ -119,7 +123,7 @@
   // p: { kind:見た目, spd, ang(度), x, y, grav, life, r, d, a, b, g, bounce:はね返る回数, ret:戻り始めるフレーム,
   //      pierce:貫通, block:相手の弾を消す, walker:地面を歩く, trap:踏むと発動, from:'sky'(上から降る), rh:連続ヒット間隔 }
   G.spawnProj = function (owner, p, e) {
-    var mul = owner.move && owner.move.charge ? owner.chargeMul() : 1, sc = p.scaleCharge ? Math.pow(mul, 2.2) : 1;
+    var mul = owner.move && (owner.move.charge || owner.move.super) ? owner.chargeMul() : 1, sc = p.scaleCharge ? Math.pow(mul, 2.2) : 1;
     var ang = (p.ang || 0) * Math.PI / 180, spd = p.spd || 0;
     if (p.spread) ang += (e.i || 0) * p.spread * Math.PI / 180;
     var o = {
@@ -136,6 +140,7 @@
     return o;
   };
   G.projId = 0;
+  G.startCutin = function (f, mv) { this.cutin = { f: f, mv: mv, t: C.super.cutinFrames, max: C.super.cutinFrames }; this.emit('cutin', f, mv); };
 
   G.stepExtras = function () {
     var ps = this.projs, fs = this.fighters, st = this.stage;
@@ -193,6 +198,7 @@
           p.owner = f; p.vx = -p.vx * 1.25 || f.facing * 0.3; p.vy = Math.abs(p.vy) * 0.3; p.rec = []; p.t = Math.min(p.t, 10); p.facing = -p.facing; p.mul *= 1.25;
           this.emit('sfx', f, 'ding'); break;
         }
+        if (f.noHitFrom && f.noHitFrom.by === p.owner && this.frame < f.noHitFrom.until) continue;
         if (d.onTouch && d.onTouch(f, p, this)) { this.kill(i); break; }
         if (r) r.fr = this.frame; else p.rec.push({ f: f, fr: this.frame });
         var before = f.pct, dirX = p.vx ? Math.sign(p.vx) : (f.x > p.x ? 1 : -1);
@@ -200,6 +206,7 @@
         if (!res) continue;
         if (res === 'hit') { f.lastHitBy = p.owner; p.owner.dealt += f.pct - before; if (p.owner.onDealHit) p.owner.onDealHit(f, d, res); }
         f.hitlag = Math.max(f.hitlag, 4);
+        if (res === 'hit' && p.owner.addMeter) { p.owner.addMeter(d.d * p.mul * C.super.gainDeal); f.addMeter(d.d * p.mul * C.super.gainTake); }
         if (res !== 'counter') this.emit(res === 'hit' ? 'hit' : res, f, { x: p.x, y: p.y, d: d.d * p.mul, kb: f.kbv || 0, fx: d.fx, by: p.owner });
         p.hits++;
         if (!d.pierce || (d.maxHits && p.hits >= d.maxHits)) { this.kill(i); break; }
@@ -252,6 +259,6 @@
 
   function mulberry(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; var t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 
-  KS.emptyInput = function () { return { x: 0, y: 0, a: 0, b: 0, jump: 0, shield: 0, grab: 0, smash: 0, taunt: 0, aP: 0, bP: 0, jumpP: 0, shieldP: 0, grabP: 0, smashP: 0, tauntP: 0, flickX: 0, flickY: 0, flickRecent: null }; };
+  KS.emptyInput = function () { return { x: 0, y: 0, a: 0, b: 0, jump: 0, shield: 0, grab: 0, smash: 0, taunt: 0, aP: 0, bP: 0, jumpP: 0, shieldP: 0, grabP: 0, smashP: 0, tauntP: 0, sp: 0, spP: 0, flickX: 0, flickY: 0, flickRecent: null }; };
   KS.Game = Game;
 })();

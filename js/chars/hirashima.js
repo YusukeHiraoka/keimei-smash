@@ -5,7 +5,8 @@
   KS.defineChar({
     id: 'hirashima', name: '平島', face: 'assets/faces/hirashima.webp', title: '学ラン番長（仮）',
     stats: {},
-    look: { shirt: 0x111318, pants: 0x111318, acc: ['gold', 'coat'] },
+    look: { outfit: 'gakuran', length: 'long',
+      colors: [{ top: 0x111318, bottom: 0x111318, acc: 0xd4af37 }, { top: 0x18213d, bottom: 0x18213d, acc: 0xd9d9d9 }, { top: 0x2a1a33, bottom: 0x2a1a33, acc: 0xd4af37 }, { top: 0xf0f0ea, bottom: 0xf0f0ea, acc: 0xd4af37 }] },
     lines: { select: '文句あるか。', win: '番長をなめるなよ。' },
     moves: {
       ftilt: M('ftilt', { pose: 'highkick', hb: [H(6, 9, 0.95, 1.2, 0.5, 9, 40, 6, 9)] }),

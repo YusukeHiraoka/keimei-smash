@@ -4,7 +4,8 @@
   KS.defineChar({
     id: 'komiya', name: '古宮', face: 'assets/faces/komiya.webp', title: '4浪の受験生',
     stats: { weight: 90, jumps: 5, djump: 0.24, air: 0.088 },
-    look: { shirt: 0x2e7d32, pants: 0x1b3d1f, acc: ['backpack', 'sweat'], accColor: 0xc4161c },
+    look: { outfit: 'hoodie', extras: ['gokaku', 'backpack'], gakuranKeep: ['gokaku', 'backpack'],
+      colors: [{ top: 0x2e7d32, bottom: 0x2b3142, acc: 0xc4161c }, { top: 0x3a6ea8, bottom: 0x2a2a2a, acc: 0x222222 }, { top: 0xd9a400, bottom: 0x2b3142, acc: 0x1f2a44 }, { top: 0x6b6b6b, bottom: 0x1f1f1f, acc: 0xc4161c }] },
     lines: { select: '今年こそ受かる！', win: '合格…したかった…！' },
     moves: {
       ftilt: M('ftilt', { prop: 'redbook', pose: 'swing' }),

@@ -49,6 +49,25 @@
     vroom: function () { tone(70, 0.5, 'sawtooth', 0.25, 2.2); },
   };
 
+  // ため音「ギュイーン」：ためている間だけ音が上がっていく
+  var charges = {};
+  function chargeStart(id) {
+    if (!ctx) return; chargeStop(id);
+    var t = ctx.currentTime, o = ctx.createOscillator(), o2 = ctx.createOscillator(), g = ctx.createGain(), f = ctx.createBiquadFilter();
+    o.type = 'sawtooth'; o2.type = 'square'; f.type = 'lowpass'; f.frequency.setValueAtTime(600, t); f.frequency.linearRampToValueAtTime(3000, t + 1);
+    o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(900, t + 1);
+    o2.frequency.setValueAtTime(70, t); o2.frequency.exponentialRampToValueAtTime(450, t + 1);
+    g.gain.setValueAtTime(0.0, t); g.gain.linearRampToValueAtTime(0.12, t + 0.05);
+    o.connect(f); o2.connect(f); f.connect(g); g.connect(master); o.start(t); o2.start(t);
+    o.stop(t + 1.3); o2.stop(t + 1.3);
+    charges[id] = { o: o, o2: o2, g: g };
+  }
+  function chargeStop(id) {
+    var c = charges[id]; if (!c || !ctx) return; delete charges[id];
+    var t = ctx.currentTime; c.g.gain.cancelScheduledValues(t); c.g.gain.setValueAtTime(c.g.gain.value, t); c.g.gain.linearRampToValueAtTime(0, t + 0.05);
+    try { c.o.stop(t + 0.06); c.o2.stop(t + 0.06); } catch (e) {}
+  }
+
   KS.audio = {
     unlock: unlock,
     sfx: function (n, p) { if (SFX[n]) SFX[n](p || {}); },
@@ -74,6 +93,10 @@
       // ガケつかまりで復帰したとき（ふっとばされた後）ときどき「危ない！危ない！」
       if (t === 'ledge' && e.a.lastHitT && g.frame - e.a.lastHitT < 300 && Math.random() < KS.CONFIG.voice.abunaiChance) KS.audio.voice('abunai');
       if (t === 'counter') SFX.ding();
+      if (t === 'charge') chargeStart(e.a.slot);
+      if (t === 'cutin') { SFX.big(); setTimeout(function () { tone(220, 0.6, 'sawtooth', 0.2, 4); }, 60); }
+      if (t === 'meterFull') { tone(880, 0.1, 'square', 0.12); setTimeout(function () { tone(1320, 0.2, 'square', 0.12); }, 90); }
+      if (t === 'chargeEnd' || t === 'ko') chargeStop(e.a.slot);
     },
   };
 })();
