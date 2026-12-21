@@ -4,7 +4,7 @@ var root = path.join(__dirname, '..');
 var html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 globalThis.KS = undefined;
 // index.html に並んでいる js のうち、描画・画面以外を順に読む
-var skip = /render|model|ui|audio|three/;
+var skip = /render|model|props|ui\.js|audio|three/;
 html.replace(/<script src="([^"?]+)/g, function (_, src) {
   if (skip.test(src)) return;
   vm.runInThisContext(fs.readFileSync(path.join(root, src), 'utf8'), { filename: src });
