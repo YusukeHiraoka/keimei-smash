@@ -69,13 +69,15 @@
   };
 
   AI.prototype.recover = function (f, g, r, edgeL, edgeR) {
-    var side = f.x < 0 ? -1 : 1, ex = side < 0 ? edgeL : edgeR, ledgeY = 0;
-    r.x = -side;
+    var side = f.x < 0 ? -1 : 1, ex = side < 0 ? edgeL : edgeR, ledgeY = g.stage.solids[0].y;
+    // ステージより低いときは真下にもぐらないようにガケの外側をねらう
+    var aimX = f.y < ledgeY - 0.3 ? ex + side * 0.4 : ex - side * 1.5;
+    r.x = Math.abs(aimX - f.x) < 0.2 ? 0 : Math.sign(aimX - f.x);
     var below = f.y < ledgeY - 0.3, far = Math.abs(f.x - ex);
     if (f.helpless) return this.out(r);
     if (f.vy <= 0.02 && (below || far > 3)) {
       if (f.jumps > 0 && (f.y < ledgeY + 1.5)) r.jump = 1;
-      else if (f.jumps <= 0 && f.y < ledgeY + 0.5 && !(f.usedOnce && f.usedOnce.ub)) { r.b = 1; r.y = 1; r.x = -side * 0.4; }
+      else if (f.jumps <= 0 && f.y < ledgeY + 0.5 && !(f.usedOnce && f.usedOnce.ub)) { r.b = 1; r.y = 1; r.x = Math.abs(f.x - ex) > 1 ? -side * 0.4 : 0; }
       else if (f.jumps <= 0 && f.def.moves.sb && far > 2.5 && f.y > ledgeY - 1 && !(f.usedOnce && f.usedOnce.sb)) { r.b = 1; r.x = -side; r.y = 0; }
     }
     this.plan = null;

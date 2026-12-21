@@ -42,7 +42,7 @@
     buildStage(this.stageGroup, game.stage);
     this.views = game.fighters.map(function (f) { var v = KS.buildFighterView(f); sc.add(v.root); return v; });
     this.fx = []; this.projViews = new Map();
-    var b = game.stage.cam; this.camT = { x: 0, y: 3, z: 40 };
+    this.camT = { x: 0, y: 3, z: 40 }; this.snap = 2;
     this.cam.position.set(0, 3, 40);
   };
 
@@ -75,7 +75,9 @@
     var vf = Math.tan(this.cam.fov * Math.PI / 360);
     var z = Math.max(h / 2 / vf, w / 2 / vf / this.cam.aspect);
     z = Math.min(Math.max(z, 22), 75);
-    var t = this.camT; t.x += (cx - t.x) * 0.08; t.y += (cy + 0.6 - t.y) * 0.08; t.z += (z - t.z) * 0.06;
+    var t = this.camT, k = 0;
+    if (this.snap) { this.snap--; k = 1; } // 試合開始直後はすぐ合わせる
+    t.x += (cx - t.x) * (k || 0.08); t.y += (cy + 0.6 - t.y) * (k || 0.08); t.z += (z - t.z) * (k || 0.06);
     var sx = 0, sy = 0;
     if (this.shakeT > 0) { this.shakeT--; sx = (Math.random() - 0.5) * this.shakeA; sy = (Math.random() - 0.5) * this.shakeA; this.shakeA *= 0.9; }
     this.cam.position.set(t.x + sx, t.y + 2.5 + sy, t.z);
@@ -97,6 +99,11 @@
     else if (e.type === 'jump' || e.type === 'land') { this.puff(e.a.x, e.a.y, 0.3); }
     else if (e.type === 'djump') { this.ring(e.a.x, e.a.y, 0xffffff, 0.6); }
     else if (e.type === 'heal') { this.spark(e.a.x, e.a.y + 1.4, 0.7, 0x7dff9a); }
+    else if (e.type === 'say') { this.bubble(e.a, e.b); }
+    else if (e.type === 'counter') { this.ring(e.a.x, e.a.y + 1, 0x7fd3ff, 1.2); this.bubble(e.a, 'カウンター！'); }
+    else if (e.type === 'tp') { this.puff(e.a.x, e.a.y + 0.5, 0.4); }
+    else if (e.type === 'area') { this.ring(e.a.x, e.a.y + 0.8, e.b.buff === 'slow' ? 0x9b7bff : 0xffe14d, e.b.r * 0.9); }
+    else if (e.type === 'armor' || e.type === 'block') { this.spark(e.a.x, e.a.y + 1, 0.6, 0xffaa33); }
   };
 
   var sparkTex;
@@ -112,7 +119,7 @@
   R.spark = function (x, y, s, color, kind) {
     var m = new T.Sprite(new T.SpriteMaterial({ map: getSparkTex(), color: color, transparent: true, depthTest: false }));
     m.position.set(x, y, 1); m.scale.set(s, s, 1); m.material.rotation = Math.random() * 3;
-    this.scene.add(m); this.fx.push({ o: m, t: 0, life: 12, grow: 1.12 });
+    this.scene.add(m); this.fx.push({ o: m, t: 0, life: 10, grow: 1.05 });
   };
   R.ring = function (x, y, color, s) {
     var m = new T.Mesh(new T.RingGeometry(0.8, 1, 24), new T.MeshBasicMaterial({ color: color, transparent: true, side: T.DoubleSide, depthTest: false }));
@@ -141,12 +148,27 @@
     this.ring(x, y, 0xffffff, 3);
     this.shake(1.2, 25); this.flash = 1;
   };
+  // 吹き出しのセリフ
+  R.bubble = function (f, text) {
+    var c = document.createElement('canvas'), x = c.getContext('2d'); c.width = 512; c.height = 128;
+    x.font = '56px "Dela Gothic One", sans-serif'; var w = Math.min(500, x.measureText(text).width + 50);
+    x.fillStyle = '#fff'; x.strokeStyle = '#000'; x.lineWidth = 6;
+    roundRect(x, (512 - w) / 2, 8, w, 90, 30); x.fill(); x.stroke();
+    x.beginPath(); x.moveTo(240, 96); x.lineTo(256, 124); x.lineTo(272, 96); x.fill();
+    x.fillStyle = '#111'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(text, 256, 55);
+    var sp = new T.Sprite(new T.SpriteMaterial({ map: new T.CanvasTexture(c), transparent: true, depthTest: false }));
+    sp.scale.set(3.2, 0.8, 1); sp.renderOrder = 20; this.scene.add(sp);
+    this.fx.push({ o: sp, t: 0, life: 70, grow: 1, follow: f, dy: 3.4 * f.size });
+  };
+  function roundRect(x, l, t, w, h, r) { x.beginPath(); x.moveTo(l + r, t); x.arcTo(l + w, t, l + w, t + h, r); x.arcTo(l + w, t + h, l, t + h, r); x.arcTo(l, t + h, l, t, r); x.arcTo(l, t, l + w, t, r); x.closePath(); }
+
   R.updateFx = function () {
     for (var i = this.fx.length - 1; i >= 0; i--) {
       var e = this.fx[i]; e.t++;
       e.o.scale.multiplyScalar(e.grow);
+      if (e.follow) e.o.position.set(e.follow.x, e.follow.y + e.dy, 2);
       if (e.vx) e.o.position.x += e.vx;
-      var k = 1 - e.t / e.life;
+      var k = e.follow ? Math.min(1, (e.life - e.t) / 15) : 1 - e.t / e.life;
       e.o.material.opacity = Math.max(0, k) * (e.fade ? 0.9 : 1);
       if (e.t >= e.life) { this.scene.remove(e.o); e.o.geometry && e.o.geometry.dispose(); e.o.material.dispose(); this.fx.splice(i, 1); }
     }

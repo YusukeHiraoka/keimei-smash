@@ -25,6 +25,7 @@
     this.shieldHp = C.shield.hp; this.charge = 0; this.ledge = null; this.ledgeWait = 0;
     this.buffs = {}; this.dead = false; this.prevX = this.x; this.prevY = this.y;
     if (respawn) {
+      this.st = Object.assign({}, this.def.stats); this.size = this.st.size;
       this.state = 'respawn'; this.sf = 0; this.inv = C.respawn.inv;
       this.x = 0; this.y = this.game.stage.respawnY; this.grounded = true;
     }
@@ -60,6 +61,7 @@
     this.think(inp);
     this.physics();
     if (this.grabbing) this.holdVictim();
+    if (this.held) { this.held.x = this.x + this.facing * 0.5; this.held.y = this.y + 1.0; }
     if (this.state === 'air' || this.state === 'attack') this.checkLedge();
   };
 
@@ -285,8 +287,33 @@
     }
   };
 
+  // アイテム：持っていれば A で投げる、近くにあれば A で拾う
+  P.itemAction = function (inp, dir, ground) {
+    if (!inp.aP && !inp.smashP) return false;
+    if (this.held) { this.throwItem(inp, dir); return true; }
+    if (!ground || inp.shield) return false;
+    var it = this.game.nearItem(this); if (!it) return false;
+    it.held = this; this.held = it; this.startMove('pickup'); return true;
+  };
+  P.throwItem = function (inp, dir) {
+    var it = this.held, I = C.items[it.kind] || {}, g = this.game;
+    this.held = null; g.items.splice(g.items.indexOf(it), 1);
+    if (dir) this.facing = dir;
+    this.startMove('itemthrow');
+    if (it.kind === 'star') { g.spawnProj(this, { kind: 'bigstar', from: 'sky', x: 3, spd: 0.3, svx: 0.18, life: 120, r: 0.6, d: I.d, a: I.a, b: I.b, g: I.g, thru: true }, {}); return; }
+    var up = inp.y > 0.5, down = inp.y < -0.5;
+    g.spawnProj(this, { kind: it.kind, spd: I.spd || 0.4, ang: up ? 80 : down ? -60 : 8, grav: 0.008, life: 90, r: 0.3, d: I.d, a: I.a, b: I.b, g: I.g, x: 0.5, y: 1.1 }, {});
+  };
+  P.eat = function (kind) {
+    var I = C.items[kind] || {}; this.pct = Math.max(0, this.pct - (I.heal || 5));
+    this.game.emit('heal', this);
+    if (this.def.onEat) this.def.onEat(this, kind);
+  };
+  P.dropItem = function () { var it = this.held; if (!it) return; this.held = null; it.held = null; it.ground = false; it.vy = 0.15; it.x = this.x; it.y = this.y + 1; };
+
   P.groundActions = function (inp, dir) {
     if (inp.jumpP) { this.setState('jumpsquat'); return true; }
+    if (this.itemAction(inp, dir, true)) return true;
     if (this.tryAttack(inp, dir, true)) return true;
     if (this.extraGround && this.extraGround(inp, dir)) return true;
     if (inp.tauntP && this.def.moves.taunt) { this.startMove('taunt'); return true; }
@@ -318,6 +345,7 @@
 
   P.airActions = function (inp, dir) {
     var st = this.st;
+    if (this.held && this.itemAction(inp, dir, false)) return;
     if (this.tryAttack(inp, dir, false)) return;
     if (this.extraAir && this.extraAir(inp, dir)) return;
     if (inp.jumpP && this.jumps > 0 && !this.helpless) { this.jump(false, true); return; }
@@ -426,7 +454,7 @@
 
   P.endMove = function () {
     var mv = this.move;
-    this.move = null; this.charging = false;
+    this.move = null; this.charging = false; this.vehicle = null;
     if (mv && mv.end) mv.end(this);
     if (mv && mv.helpless && !this.grounded) { this.helpless = true; this.setState('air'); return; }
     if (this.state === 'attack') this.setState(this.grounded ? 'idle' : 'air');
@@ -476,6 +504,9 @@
     if (this.grounded && this.plat) {
       var p = this.plat;
       var top = KS.platTop(p, nx);
+      // 歩き・ダッシュ・のけぞり（と offEdge のワザ）以外は床の端で止まる
+      var canFall = this.state === 'walk' || this.state === 'dash' || this.state === 'hitstun' || this.state === 'air' || (this.state === 'attack' && this.move && (this.move.offEdge || this.move.keepVel || this.move.air));
+      if (!canFall && this.vy + this.lvy <= 0.001) { nx = Math.max(p.x1, Math.min(p.x2, nx)); }
       if (nx < p.x1 - 0.05 || nx > p.x2 + 0.05 || this.vy + this.lvy > 0.001) {
         this.grounded = false; this.plat = null;
         if (this.state === 'idle' || this.state === 'walk' || this.state === 'dash' || this.state === 'crouch') this.setState('air');
@@ -548,6 +579,11 @@
       if (c.voice) this.game.emit('voice', this, c.voice);
       return 'counter';
     }
+    // 受け止め：前からの攻撃をダメージなしで止める
+    if (mv && mv.block && this.mf >= mv.block[0] && this.mf <= mv.block[1] && (hx - this.x) * this.facing > -0.2) {
+      if (attacker && Math.abs(attacker.x - this.x) < 2.5) attacker.lvx = this.facing * 0.2;
+      this.game.emit('shield', this); return 'block';
+    }
     var dmg = h.d * cmul * (this.buffs.mark ? 1.1 : 1);
     // スーパーアーマー：ダメージだけ受けてのけぞらない
     if (mv && mv.armor && this.mf >= mv.armor[0] && this.mf <= mv.armor[1]) { this.pct = Math.min(999, this.pct + dmg); return 'armor'; }
@@ -573,13 +609,15 @@
     this.lvx = Math.cos(ang) * v * dirSign; this.lvy = Math.sin(ang) * v;
     this.vx = 0; this.vy = 0;
     if (this.lvy > 0.05) { this.grounded = false; this.plat = null; }
-    this.move = null; this.charging = false; this.fastfall = false; this.helpless = false;
+    this.move = null; this.charging = false; this.fastfall = false; this.helpless = false; this.vehicle = null;
     this.stun = Math.max(4, Math.round(kb * C.kb.stun * (h.hs || 1)));
     this.setState('hitstun'); this.kbv = kb;
     if (this.grabbedBy) this.releaseGrab();
     if (this.grabbing) this.grabbing.releaseGrab();
     if (this.lvx) this.facing = this.lvx > 0 ? -1 : 1;
     if (h.burn) this.buffs.burn = h.burn;
+    if (this.held && kb > 10) this.dropItem();
+    if (this.vehicle && this.def.onVehicleHit) this.def.onVehicleHit(this);
     if (h.mark) this.buffs.mark = h.mark;
     this.lastHitBy = attacker; this.lastHitT = this.game.frame;
     return 'hit';
@@ -588,7 +626,9 @@
   P.releaseGrab = function () {};
 
   P.die = function () {
-    this.dead = true; this.sf = 0; this.state = 'dead'; this.move = null;
+    this.dead = true; this.sf = 0; this.state = 'dead'; this.move = null; this.vehicle = null; this.buffs = {};
+    if (this.held) { var its = this.game.items; its.splice(its.indexOf(this.held), 1); this.held = null; }
+    if (this.ledge) { this.ledge.by = null; this.ledge = null; }
     if (this.stocks !== Infinity) this.stocks--;
     this.falls++;
     if (this.grabbing) this.grabbing.releaseGrab && this.grabbing.releaseGrab();
@@ -610,6 +650,33 @@
     sfx: function (f, e) { f.game.emit('sfx', f, e.s); },
     voice: function (f, e) { f.game.emit('voice', f, e.v); },
     proj: function (f, e) { f.game.spawnProj(f, e.p, e); },
+    buff: function (f, e) { f.buffs[e.k] = e.n; },
+    // 相手の後ろ・上にワープ
+    tp: function (f, e) {
+      if (e.mode === 'behind') {
+        var t = nearestFoe(f); if (!t || Math.abs(t.x - f.x) > (e.range || 8)) { f.x += f.facing * (e.dx || 3); return; }
+        f.x = t.x - t.facing * 1.0; f.y = t.y; f.facing = t.facing; f.vx = 0;
+      } else {
+        f.x += (f.inp.x || 0) * (e.dx || 0); f.y += e.dy || 0; f.vy = 0; f.grounded = false; f.plat = null;
+        // ステージの中に入ったら上に出す
+        f.game.stage.solids.forEach(function (s) { if (f.x > s.x1 && f.x < s.x2 && f.y < s.y && f.y + f.h() > s.bottom) f.y = s.y + 0.02; });
+      }
+      f.game.emit('tp', f);
+    },
+    // まわりの相手に効果（スロー・ひるみ）
+    area: function (f, e) {
+      f.game.fighters.forEach(function (t) {
+        if (t === f || t.dead || t.team === f.team || Math.abs(t.x - f.x) > e.r || Math.abs(t.y - f.y) > e.r) return;
+        if (e.onlyAttacking && t.state !== 'attack') return;
+        if (e.buff) t.buffs[e.buff] = e.n;
+        if (e.stun && t.inv <= 0) { t.move = null; t.charging = false; t.setState('hitstun'); t.stun = e.stun; t.vx = 0; t.kbv = 0; f.game.emit('hit', t, { x: t.x, y: t.y + 1, d: 0, kb: 0, by: f }); }
+      });
+      f.game.emit('area', f, e);
+    },
+    say: function (f, e) { f.game.emit('say', f, e.s); },
+    item: function (f, e) { f.game.spawnItem(e.kind, f.x + f.facing * (e.dx || 0.8), f.y + (e.dy || 1), f.facing * (e.vx || 0), e.vy || 0); },
   });
+  function nearestFoe(f) { var b = null, bd = 1e9; f.game.fighters.forEach(function (t) { if (t === f || t.dead || t.team === f.team) return; var d = Math.abs(t.x - f.x) + Math.abs(t.y - f.y); if (d < bd) { bd = d; b = t; } }); return b; }
+  KS.nearestFoe = nearestFoe;
   KS.doEvent = function (f, e) { var fn = KS.events[e.t]; if (fn) fn(f, e); };
 })();

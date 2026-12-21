@@ -35,6 +35,7 @@
     grab: { hit: { aF: 1.6, aB: 1.6, lean: 0.25 } },
     hold: { hit: { aF: 1.4, aB: 1.4 } },
     cast: { wind: { aF: -0.5, aB: -0.5 }, hit: { aF: 1.6, aB: 1.6, lean: 0.2 } },
+    rollatk: { hit: { flip: 3, y: -0.4, aF: 2, aB: 2, lF: 1.5, lB: 1.5 } },
     ride: { hit: { aF: 1.3, aB: 1.3, lF: 1.2, lB: 1.2, y: -0.15, lean: 0.3 } },
   };
 
@@ -94,6 +95,7 @@
     });
     // 頭（顔写真のビルボード）
     var faceTex = KS.tex(look.faceUrl || f.def.face);
+    if (look.faceZoom) { var zz = 1 / look.faceZoom; look.faceCrop = [(1 - zz) / 2, (1 - zz) / 2 - 0.03, zz, zz]; } // 写真の中で顔が小さいキャラを拡大
     if (look.faceCrop) {
       faceTex = faceTex.clone(); faceTex.needsUpdate = true;
       var cr = look.faceCrop; faceTex.repeat.set(cr[2], cr[3]); faceTex.offset.set(cr[0], 1 - cr[1] - cr[3]);
@@ -132,7 +134,6 @@
 
   KS.updateFighterView = function (v, f, g, rend) {
     if (!v.shadowAdded) { rend.scene.add(v.shadow); v.shadowAdded = true; }
-    var hidden = f.dead || (f.buffs.invis && f.slot !== 0 && !f.cpu ? false : false);
     v.root.visible = !f.dead;
     v.shadow.visible = !f.dead;
     if (f.dead) return;
@@ -197,8 +198,30 @@
     v.tag.position.set(0, v.headBase + v.hs * 0.75 + 0.2, 0.2);
     v.tag.visible = !f.buffs.invis || !f.cpu;
     if (f.mark !== v.lastMark) v.lastMark = f.mark;
-    if (KS.extraView) KS.extraView(v, f, g, rend);
+    // ×マーク・予告線・彗星の光
+    if (f.buffs.mark && !v.markSp) { v.markSp = KS.PROJ_BUILD.label('×', '#ff2020', 0.9, 0.45); v.markSp.position.set(0.55, v.headBase + 0.3, 0.6); v.root.add(v.markSp); }
+    if (v.markSp) v.markSp.visible = !!f.buffs.mark;
+    if (f.buffs.gold) for (var gi = 0; gi < v.mats.length; gi++) v.mats[gi].emissive.setRGB(0.5, 0.4, 0.05);
+    if (f.buffs.slow) for (var si = 0; si < v.mats.length; si++) v.mats[si].emissive.setRGB(0.15, 0.1, 0.4);
+    if (f.state === 'attack' && f.moveName === 'ub' && g.frame % 2 === 0 && f.mf < 30) rend.trail(f.x, f.y + 0.6, f.id === 'hoshino' ? 0xfff2a0 : 0xffffff);
+    if (f.state === 'hitstun' && f.kbv > 20 && g.frame % 3 === 0) rend.trail(f.x, f.y + 0.8);
+    predictLines(v, f, g, rend);
   };
+
+  // 古宮の下B：相手の攻撃が来る向きに赤い予告線
+  function predictLines(v, f, g, rend) {
+    var on = f.state === 'attack' && f.move && f.move.predict;
+    if (!v.lines) { v.lines = []; }
+    var i = 0;
+    if (on) g.fighters.forEach(function (t) {
+      if (t === f || t.dead || t.state !== 'attack' || Math.abs(t.x - f.x) > 8) return;
+      var ln = v.lines[i];
+      if (!ln) { ln = new T.Mesh(new T.BoxGeometry(1, 0.06, 0.06), new T.MeshBasicMaterial({ color: 0xff2020, transparent: true, opacity: 0.8, depthTest: false })); rend.scene.add(ln); v.lines[i] = ln; }
+      var dx = f.x - t.x, dy = f.y - t.y, len = Math.hypot(dx, dy);
+      ln.scale.x = len; ln.position.set((f.x + t.x) / 2, (f.y + t.y) / 2 + 1, 1); ln.rotation.z = Math.atan2(dy, dx); ln.visible = true; i++;
+    });
+    for (; i < v.lines.length; i++) v.lines[i].visible = false;
+  }
 
   function poseFor(f, g) {
     if (f.state === 'attack' && f.move) {

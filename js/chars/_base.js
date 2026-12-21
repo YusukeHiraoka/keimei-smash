@@ -7,6 +7,8 @@
 //   next/nextWin: 連打で次のワザ / charge:{at:ためるフレーム, max, btn} / air: 空中ワザ（着地で中断）/ land: 着地すき
 //   helpless: 使ったあと着地まで無防備 / once: 空中で1回だけ / cool: 次に使えるまでのフレーム
 //   counter:{f:[受付], then:反撃ワザ, mult} / reflect:[はね返しフレーム] / armor:[アーマーフレーム]
+// M('fsmash', {...}) … ひな形のワザを一部だけ変えて使う
+KS.M = function (name, over) { return Object.assign({}, KS.chars._base.moves[name], over); };
 var H = function (f0, f1, x, y, r, d, a, b, g, o) { return Object.assign({ f: [f0, f1], x: x, y: y, r: r, d: d, a: a, b: b, g: g }, o); };
 KS.H = H;
 
@@ -51,5 +53,7 @@ KS.defineChar({
     db: { len: 40, pose: 'guard', counter: { f: [4, 22], then: 'dbhit', mult: 1.3 } },
     dbhit: { len: 30, pose: 'punch', counterHit: true, hb: [H(3, 6, 0.9, 0.9, 0.7, 8, 40, 10, 9)] },
     taunt: { len: 60, pose: 'taunt' },
+    pickup: { len: 8, pose: 'low' },
+    itemthrow: { len: 18, pose: 'throw' },
   },
 });

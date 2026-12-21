@@ -69,6 +69,11 @@
       else if (t === 'move') SFX.swing();
       else if (t === 'sfx') KS.audio.sfx(e.b);
       else if (t === 'voice') KS.audio.voice(e.b);
+      // 遠藤が場外に飛ばしたとき「なんでいんの？」
+      if (t === 'ko' && e.b && e.b.def.voiceKO && Math.random() < KS.CONFIG.voice.nandeChance) setTimeout(function () { KS.audio.voice(e.b.def.voiceKO); }, 400);
+      // ガケつかまりで復帰したとき（ふっとばされた後）ときどき「危ない！危ない！」
+      if (t === 'ledge' && e.a.lastHitT && g.frame - e.a.lastHitT < 300 && Math.random() < KS.CONFIG.voice.abunaiChance) KS.audio.voice('abunai');
+      if (t === 'counter') SFX.ding();
     },
   };
 })();

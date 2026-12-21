@@ -54,7 +54,8 @@
     g.add(at(cyl(0.03, 0.03, 0.6, 0x999999), 0.55, 0.85, 0, 0.3));
     return body(g);
   };
-  B.counterpose = function () { return null; };
+  B.touchpanel = function () { return grp(at(box(0.08, 0.5, 0.7, 0x222222), 0, -0.3), at(box(0.09, 0.4, 0.6, 0x7fd3ff), 0.01, -0.3)); };
+  B.box_hand = function () { return grp(at(box(0.4, 0.3, 0.35, 0xf2c14e), 0, -0.2), at(box(0.42, 0.06, 0.37, 0xd8432b), 0, -0.15)); };
 
   // ---- 体の飾り（look.acc） ----
   B.apron = function (l) { return body(at(box(0.08, 0.6, 0.55, l.accColor || 0x1f2a44), 0.3, 0.6)); };
@@ -91,6 +92,7 @@
   P.board = function () { var g = grp(at(box(0.2, 1.6, 0.8, 0x214d36), 0, 0.8), at(box(0.22, 1.7, 0.9, 0x8b5a2b), -0.02, 0.8)); g.userData.face = true; return g; };
   P.student = function () { var g = grp(at(cyl(0.18, 0.2, 0.45, 0x1a2340), 0, 0.15), at(ball(0.2, 0xf1c7a1), 0, 0.52), at(box(0.06, 0.2, 0.3, 0xffffff), 0.2, 0.25)); g.userData.face = true; return g; };
   P.lane = function () { var g = grp(at(box(3, 0.12, 1.2, 0x666b73), 1.5, 0)); g.userData.face = true; return g; };
+  P.rail = function () { var g = grp(at(box(4, 0.08, 0.15, 0x9aa3ad), 2, 0, 0.3), at(box(4, 0.08, 0.15, 0x9aa3ad), 2, 0, -0.3), at(box(4, 0.04, 0.9, 0x5b4636), 2, -0.05)); g.userData.face = true; return g; };
   P.bike = function () { var g = grp(B.bike()); g.children[0].position.y = -0.4; g.userData.spin = 0.15; return g; };
   P.meatball = function () { var g = grp(ball(0.26, 0x7a3b1b)); g.userData.spin = 0.2; return g; };
   P.bento = function () { return grp(box(0.7, 0.25, 0.45, 0x222222), at(box(0.66, 0.06, 0.41, 0xd8432b), 0, 0.14), at(box(0.3, 0.05, 0.4, 0xffffff), -0.15, 0.13)); };

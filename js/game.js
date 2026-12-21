@@ -123,7 +123,7 @@
     if (p.spread) ang += (e.i || 0) * p.spread * Math.PI / 180;
     var o = {
       owner: owner, def: p, kind: p.kind, t: 0, life: p.life || 90, rec: [], hits: 0,
-      x: owner.x + (p.x || 0.6) * owner.facing, y: owner.y + (p.y == null ? 1 : p.y),
+      x: owner.x + ((p.x == null ? 0.6 : p.x) + (e.dx || 0)) * owner.facing, y: owner.y + (p.y == null ? 1 : p.y),
       vx: Math.cos(ang) * spd * owner.facing, vy: Math.sin(ang) * spd, r: (p.r || 0.3) * sc, mul: mul * (p.scaleCharge ? 1 + (sc - 1) * 0.4 : 1), scale: sc,
       facing: owner.facing, id: ++this.projId,
     };
@@ -179,11 +179,12 @@
       }
       if (!ps[i] || ps[i] !== p) continue;
       // ファイターに当たる
+      if (d.nohit) continue;
       for (var j = 0; j < fs.length; j++) {
         var f = fs[j]; if (f.dead) continue;
         var near = KS.hurtTouch(f, p.x, p.y, p.r);
         if (!near) continue;
-        if (f === p.owner || f.team === p.owner.team) { if (d.ownerTouch && p.t > 20) { d.ownerTouch(f, p, this); this.kill(i); break; } continue; }
+        if (f === p.owner || f.team === p.owner.team) { if (d.ownerTouch && p.t > 20 && d.ownerTouch(f, p, this)) { this.kill(i); break; } continue; }
         var r = p.rec.find(function (x) { return x.f === f; });
         if (r && (!d.rh || this.frame - r.fr < d.rh)) continue;
         // はね返し
@@ -191,7 +192,7 @@
           p.owner = f; p.vx = -p.vx * 1.25 || f.facing * 0.3; p.vy = Math.abs(p.vy) * 0.3; p.rec = []; p.t = Math.min(p.t, 10); p.facing = -p.facing; p.mul *= 1.25;
           this.emit('sfx', f, 'ding'); break;
         }
-        if (d.onTouch) { d.onTouch(f, p, this); if (!d.pierce) { this.kill(i); break; } continue; }
+        if (d.onTouch && d.onTouch(f, p, this)) { this.kill(i); break; }
         if (r) r.fr = this.frame; else p.rec.push({ f: f, fr: this.frame });
         var before = f.pct, dirX = p.vx ? Math.sign(p.vx) : (f.x > p.x ? 1 : -1);
         var res = f.takeHit(p.hb || (p.hb = Object.assign({ rev: true }, d)), null, p.mul, f.x - dirX);
@@ -207,6 +208,38 @@
   };
   G.kill = function (i, solid) { var p = this.projs[i]; this.projs.splice(i, 1); if (p.def.onDie) p.def.onDie(p, this, solid); this.emit('projdie', p); };
   function nearestFoe(p, fs) { var b = null, bd = 1e9; fs.forEach(function (f) { if (f.dead || f.team === p.owner.team) return; var d = Math.abs(f.x - p.x); if (d < bd) { bd = d; b = f; } }); return b; }
+
+  // ---- アイテム ----
+  // kind: 食べ物（bento/sushi/gift/nikuman）は触ると回復。投げ物（meatball/chalk/plate/bike）は A で拾って A で投げる。star は拾うと一発撃てる
+  var FOOD = { bento: 1, sushi: 1, gift: 1, nikuman: 1 };
+  KS.FOOD = FOOD;
+  G.spawnItem = function (kind, x, y, vx, vy) {
+    var it = { kind: kind, x: x, y: y, vx: vx || 0, vy: vy || 0, t: 0, id: ++this.projId, r: 0.3, ground: false };
+    this.items.push(it); this.emit('item', it); return it;
+  };
+  G.stepItems = function () {
+    var st = this.stage, its = this.items, fs = this.fighters;
+    for (var i = its.length - 1; i >= 0; i--) {
+      var it = its[i];
+      if (it.held) continue;
+      it.t++;
+      if (!it.ground) { it.vy = Math.max(it.vy - 0.012, -0.25); it.x += it.vx; it.y += it.vy; it.vx *= 0.99; }
+      else if (it.plat) { it.x += it.plat.conv || 0; if (it.x < it.plat.x1 || it.x > it.plat.x2) it.ground = false; }
+      if (!it.ground && it.vy <= 0) {
+        var all = st.solids.concat(st.plats);
+        for (var k = 0; k < all.length; k++) { var q = all[k]; if (it.x >= q.x1 && it.x <= q.x2 && it.y - it.r <= q.y && it.y - it.r - it.vy >= q.y - 0.05) { it.y = q.y + it.r; it.vy = 0; it.vx = 0; it.ground = true; it.plat = q; break; } }
+      }
+      if (it.y < st.blast.b || it.t > 60 * 30) { its.splice(i, 1); continue; }
+      if (FOOD[it.kind] && it.t > 10) {
+        for (var j = 0; j < fs.length; j++) { var f = fs[j]; if (!f.dead && KS.hurtTouch(f, it.x, it.y, it.r)) { f.eat(it.kind); its.splice(i, 1); break; } }
+      }
+    }
+  };
+  G.nearItem = function (f) {
+    var best = null, bd = 1.3;
+    this.items.forEach(function (it) { if (it.held || FOOD[it.kind]) return; var d = Math.hypot(it.x - f.x, it.y - f.y - 0.4); if (d < bd) { bd = d; best = it; } });
+    return best;
+  };
 
   function mulberry(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; var t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 
